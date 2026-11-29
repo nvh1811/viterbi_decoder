@@ -27,6 +27,7 @@ modelsim.ini
 *.sim/
 
 # OS / Editor temporary files
+.codex/
 .DS_Store
 Thumbs.db
 *~
