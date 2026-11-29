@@ -1,0 +1,80 @@
+# ** Note: (vsim-220) 'modelsim.ini' is used as the ini file.
+# vsim -coverage -onfinish stop -voptargs=""+acc"" work.tb_trb -l sim/log_trb.txt 
+# Start time: 22:57:27 on Nov 29,2026
+# ** Note: (vsim-3813) Design is being optimized due to module recompilation...
+# ** Warning: (vopt-10908) Some optimizations are turned off because the +acc switch is in effect.
+# ** Note: (vopt-220) 'modelsim.ini' is used as the ini file.
+# ** Note: (vsim-12126) Error and warning message counts have been restored: Errors=0, Warnings=1.
+# Loading work.tb_trb(fast)
+# Loading work.trb(fast)
+# ** Warning: (vsim-8634) Code was not compiled with coverage options.
+add wave -r /*
+# ** Warning: (vsim-WLF-5000) WLF file currently in use: vsim.wlf
+#           File in use by: 5560  Hostname: DESKTOP-NF928OQ  ProcessID: 22192
+#           Attempting to use alternate WLF file "./wlftjtjnn1".
+# ** Warning: (vsim-WLF-5001) Could not open WLF file: vsim.wlf
+#           Using alternate file: ./wlftjtjnn1
+run -all
+# === BAT DAU MO PHONG: tb_trb (023 | TC-04 & TC-13) ===
+# [PASS] TC-13: Reset tb_st, work_reg, output_data ve 0
+# [PASS] 3.5.1 Thang tuyet doi state 00 | tb_st=00
+# [PASS] 3.5.1 Thang tuyet doi state 01 | tb_st=01
+# [PASS] 3.5.1 Thang tuyet doi state 10 | tb_st=10
+# [PASS] 3.5.1 Thang tuyet doi state 11 | tb_st=11
+# [PASS] 3.5.2 Hoa 2 state (00-01) -> 00 | tb_st=00
+# [PASS] 3.5.2 Hoa 2 state (00-10) -> 00 | tb_st=00
+# [PASS] 3.5.2 Hoa 2 state (00-11) -> 00 | tb_st=00
+# [PASS] 3.5.2 Hoa 2 state (01-10) -> 01 | tb_st=01
+# [PASS] 3.5.2 Hoa 2 state (01-11) -> 01 | tb_st=01
+# [PASS] 3.5.2 Hoa 2 state (10-11) -> 10 | tb_st=10
+# [PASS] 5.3 Hoa 3 state (00-01-10) -> 00 | tb_st=00
+# [PASS] 5.3 Hoa 3 state (00-01-11) -> 00 | tb_st=00
+# [PASS] 5.3 Hoa 3 state (00-10-11) -> 00 | tb_st=00
+# [PASS] 5.3 Hoa 3 state (01-10-11) -> 01 | tb_st=01
+# [PASS] TC-13: Giu nguyen thanh ghi khi cac enable=0
+# [INFO] SELECT: tb_st=10
+# [PASS] 3.6.1/3.6.2 step=7: work=01 tb_st=01
+# [PASS] 3.6.1/3.6.2 step=6: work=01 tb_st=10
+# [PASS] 3.6.1/3.6.2 step=5: work=05 tb_st=01
+# [PASS] 3.6.1/3.6.2 step=4: work=05 tb_st=11
+# [PASS] 3.6.1/3.6.2 step=3: work=15 tb_st=10
+# [PASS] 3.6.1/3.6.2 step=2: work=35 tb_st=01
+# [PASS] 3.6.1/3.6.2 step=1: work=35 tb_st=11
+# [PASS] 3.6.1/3.6.2 step=0: work=b5 tb_st=10
+# [PASS] DONE & 3.6.1/3.6.2: output_data=8'hB5
+# === KET QUA tb_trb: PASS 100% (0 loi) ===
+# ** Note: $finish    : testbench/tb_trb.v(210)
+#    Time: 320 ns  Iteration: 1  Instance: /tb_trb
+# Break in Module tb_trb at testbench/tb_trb.v line 210
+wave zoom full
+# {0 ps} {336 ns}
+# Paste insertion failed: coverage: ** UI-Msg (Warning): (vish-4014) No objects found matching 'coverage'.
+# Paste insertion failed: save: ** UI-Msg (Warning): (vish-4014) No objects found matching 'save'.
+# Paste insertion failed: sim/cov_trb.ucdb: ** UI-Msg (Warning): (vish-4014) No objects found matching 'sim/cov_trb.ucdb'.
+coverage save sim/cov_trb.ucdb
+quit -sim
+# End time: 23:00:06 on Nov 29,2026, Elapsed time: 0:02:39
+# Errors: 0, Warnings: 4
+vlog rtl/ctrl.v
+# Questa Altera Starter FPGA Edition-64 vlog 2025.2 Compiler 2025.05 May 31 2025
+# Start time: 23:00:12 on Nov 29,2026
+# vlog -reportprogress 300 rtl/ctrl.v 
+# ** Note: (vlog-220) 'modelsim.ini' is used as the ini file.
+# -- Compiling module ctrl
+# 
+# Top level modules:
+# 	ctrl
+# End time: 23:00:12 on Nov 29,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+vlog testbench/tb_ctrl.v
+# Questa Altera Starter FPGA Edition-64 vlog 2025.2 Compiler 2025.05 May 31 2025
+# Start time: 23:00:19 on Nov 29,2026
+# vlog -reportprogress 300 testbench/tb_ctrl.v 
+# ** Note: (vlog-220) 'modelsim.ini' is used as the ini file.
+# -- Compiling module tb_ctrl
+# 
+# Top level modules:
+# 	tb_ctrl
+# End time: 23:00:19 on Nov 29,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+vsim -coverage -onfinish stop -voptargs="+acc" work.tb_ctrl -l sim/log_ctrl.txt
