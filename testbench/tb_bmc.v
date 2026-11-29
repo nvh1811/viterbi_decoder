@@ -14,6 +14,8 @@ module tb_bmc;
     reg [1:0] expected_bm11;
 
     integer i;
+    integer total_cnt;
+    integer pass_cnt;
     integer error_count;
 
     bmc dut (
@@ -25,6 +27,11 @@ module tb_bmc;
     );
 
     initial begin
+        $timeformat(-9, 2, " ns", 0);
+        $display("=== BAT DAU MO PHONG: tb_bmc (VT-022 | Branch Metric Computation) ===");
+        $display("[INFO] Kiem tra toan bo 4 to hop ngo vao in_buf_rx (00..11)");
+        total_cnt   = 0;
+        pass_cnt    = 0;
         error_count = 0;
 
         for (i = 0; i < 4; i = i + 1) begin
@@ -57,22 +64,27 @@ module tb_bmc;
             endcase
 
             #1;
-            if (acs_bm00 !== expected_bm00) begin
+            total_cnt = total_cnt + 1;
+            if ((acs_bm00 !== expected_bm00) || (acs_bm01 !== expected_bm01) ||
+                (acs_bm10 !== expected_bm10) || (acs_bm11 !== expected_bm11)) begin
+                $display("[FAIL] in_buf_rx=%b | exp={%0d,%0d,%0d,%0d} got={%0d,%0d,%0d,%0d}",
+                         in_buf_rx, expected_bm00, expected_bm01, expected_bm10, expected_bm11,
+                         acs_bm00, acs_bm01, acs_bm10, acs_bm11);
                 error_count = error_count + 1;
-            end
-            if (acs_bm01 !== expected_bm01) begin
-                error_count = error_count + 1;
-            end
-            if (acs_bm10 !== expected_bm10) begin
-                error_count = error_count + 1;
-            end
-            if (acs_bm11 !== expected_bm11) begin
-                error_count = error_count + 1;
+            end else begin
+                $display("[PASS] in_buf_rx=%b | bm00=%0d bm01=%0d bm10=%0d bm11=%0d",
+                         in_buf_rx, acs_bm00, acs_bm01, acs_bm10, acs_bm11);
+                pass_cnt = pass_cnt + 1;
             end
         end
 
-        if (error_count > 0)
-            $display("TONG SO LOI tb_bmc = %0d", error_count);
+        $display("------------------------------------------------------------");
+        $display("[SUMMARY] TB=tb_bmc | Total=%0d | Pass=%0d | Fail=%0d | Time=%0t",
+                 total_cnt, pass_cnt, error_count, $realtime);
+        if (error_count == 0)
+            $display("=== KET QUA tb_bmc: PASS 100%% (0 loi) ===");
+        else
+            $display("=== KET QUA tb_bmc: FAIL (%0d loi) ===", error_count);
 
         $finish;
     end

@@ -16,7 +16,8 @@ module tb_viterbi_top;
     reg [7:0] expected_outputs [0:NUM_VECTORS-1];
 
     integer i;
-    integer j;
+    integer total_cnt;
+    integer pass_cnt;
     integer error_count;
     integer valid_vectors;
     integer wait_count;
@@ -31,14 +32,22 @@ module tb_viterbi_top;
     );
 
     initial begin
-        clk = 0;
-        forever begin
-            @(negedge clk);
-            clk = ~clk;
-        end
+        clk = 1'b0;
+        forever #(CLK_PERIOD / 2.0) clk = ~clk;
     end
 
     initial begin
+        $timeformat(-9, 2, " ns", 0);
+        $display("=== BAT DAU MO PHONG: tb_viterbi_top (VT-024 | Top-level 1025 vector) ===");
+        $display("[INFO] Chu ky dong ho: %.1f ns | Tai du lieu tu ../data_file/input.txt & output.txt", CLK_PERIOD);
+
+        total_cnt   = 0;
+        pass_cnt    = 0;
+        error_count = 0;
+        rstn = 1'b0;
+        viterbi_enable = 1'b0;
+        input_data = 16'h0000;
+
         for (i = 0; i < NUM_VECTORS; i = i + 1) begin
             input_vectors[i] = 16'hxxxx;
             expected_outputs[i] = 8'hxx;
@@ -57,16 +66,13 @@ module tb_viterbi_top;
         if (valid_vectors != NUM_VECTORS) begin
             $display("[ERROR] So dong du lieu hop le khong dung: expected=%0d actual=%0d",
                      NUM_VECTORS, valid_vectors);
-            $display("Kiem tra duong dan input.txt va output.txt trong thu muc sim.");
+            $display("[ERROR] Kiem tra duong dan input.txt va output.txt khi chay trong thu muc sim/");
+            $display("------------------------------------------------------------");
+            $display("[SUMMARY] TB=tb_viterbi_top | Total=0 | Pass=0 | Fail=1 | Time=%0t", $realtime);
+            $display("=== KET QUA tb_viterbi_top: FAIL (Loi nap du lieu) ===");
             $finish;
         end
-    end
-
-    initial begin
-        error_count = 0;
-        rstn = 1'b0;
-        viterbi_enable = 1'b0;
-        input_data = 16'h0000;
+        $display("[INFO] Da nap thanh cong %0d/%0d vector kiem thu", valid_vectors, NUM_VECTORS);
 
         repeat (2) @(negedge clk);
         rstn = 1'b1;
@@ -86,19 +92,43 @@ module tb_viterbi_top;
                 wait_count = wait_count + 1;
             end
 
+            total_cnt = total_cnt + 1;
             if (output_done !== 1'b1) begin
                 error_count = error_count + 1;
-            end
-            else if (output_data !== expected_outputs[i]) begin
+                if (error_count <= 10)
+                    $display("[FAIL] Vector[%0d] in=%b | Timeout cho output_done sau %0d chu ky",
+                             i, input_vectors[i], wait_count);
+            end else if (output_data !== expected_outputs[i]) begin
                 error_count = error_count + 1;
+                if (error_count <= 10)
+                    $display("[FAIL] Vector[%0d] in=%b | exp=%b got=%b",
+                             i, input_vectors[i], expected_outputs[i], output_data);
+            end else begin
+                pass_cnt = pass_cnt + 1;
+            end
+
+            if (((i + 1) % 256) == 0 || (i + 1) == NUM_VECTORS) begin
+                $display("[INFO] Tien do: da kiem tra %0d/%0d vector (Pass=%0d, Fail=%0d)",
+                         i + 1, NUM_VECTORS, pass_cnt, error_count);
             end
 
             @(posedge clk);
             #1;
         end
 
-        if (error_count > 0)
-            $display("TONG SO LOI tb_viterbi_top = %0d", error_count);
+        if (error_count == 0) begin
+            $display("[PASS] Giai ma chinh xac toan bo %0d/%0d vector khung 16-bit", pass_cnt, total_cnt);
+        end else if (error_count > 10) begin
+            $display("[INFO] Da an bot %0d loi tiep theo de giu log gon", error_count - 10);
+        end
+
+        $display("------------------------------------------------------------");
+        $display("[SUMMARY] TB=tb_viterbi_top | Total=%0d | Pass=%0d | Fail=%0d | Time=%0t",
+                 total_cnt, pass_cnt, error_count, $realtime);
+        if (error_count == 0)
+            $display("=== KET QUA tb_viterbi_top: PASS 100%% (0 loi) ===");
+        else
+            $display("=== KET QUA tb_viterbi_top: FAIL (%0d loi) ===", error_count);
 
         $finish;
     end

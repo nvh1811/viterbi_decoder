@@ -9,6 +9,8 @@ module tb_sur_mem;
     reg  [2:0] ctrl_tb_cnt;
     wire [3:0] trb_word;
 
+    integer total_cnt;
+    integer pass_cnt;
     integer err_cnt;
     integer i;
     reg [3:0] exp_mem [0:7];
@@ -27,7 +29,11 @@ module tb_sur_mem;
     always #5 clk = ~clk;
 
     initial begin
-        $display("=== BAT DAU MO PHONG: tb_sur_mem (VT-023) ===");
+        $timeformat(-9, 2, " ns", 0);
+        $display("=== BAT DAU MO PHONG: tb_sur_mem (VT-023 | Ghi dong bo & doc to hop 8x4-bit) ===");
+        $display("[INFO] Chu ky dong ho: 10.0 ns | Kiem tra khoa ghi khi reset, ghi 8 hang va doc nguoc 7..0");
+        total_cnt    = 0;
+        pass_cnt     = 0;
         err_cnt      = 0;
         rstn         = 1'b0;
         ctrl_we      = 1'b1; // Thu bat we luc rstn=0 de phu nhanh if (rstn)
@@ -38,11 +44,13 @@ module tb_sur_mem;
         // 1. Kiem tra khoa ghi khi rstn = 0
         @(posedge clk);
         #1;
+        total_cnt = total_cnt + 1;
         if (trb_word === 4'hF) begin
             $display("[FAIL] Reset (rstn=0): Khong duoc ghi du lieu moi khi reset");
             err_cnt = err_cnt + 1;
         end else begin
             $display("[PASS] Reset (rstn=0): Khoa ghi du lieu thanh cong");
+            pass_cnt = pass_cnt + 1;
         end
 
         // 2. Ghi dong bo 8 hang (ctrl_fwd_cnt = 0..7)
@@ -73,14 +81,19 @@ module tb_sur_mem;
         for (i = 7; i >= 0; i = i - 1) begin
             ctrl_tb_cnt = i[2:0];
             #2; // Doc to hop khong can doi clock
+            total_cnt = total_cnt + 1;
             if (trb_word !== exp_mem[i]) begin
                 $display("[FAIL] Hang %0d: exp=%h, got=%h", i, exp_mem[i], trb_word);
                 err_cnt = err_cnt + 1;
             end else begin
                 $display("[PASS] Doc to hop hang %0d dung: trb_word=%h", i, trb_word);
+                pass_cnt = pass_cnt + 1;
             end
         end
 
+        $display("------------------------------------------------------------");
+        $display("[SUMMARY] TB=tb_sur_mem | Total=%0d | Pass=%0d | Fail=%0d | Time=%0t",
+                 total_cnt, pass_cnt, err_cnt, $realtime);
         if (err_cnt == 0)
             $display("=== KET QUA tb_sur_mem: PASS 100%% (0 loi) ===");
         else
