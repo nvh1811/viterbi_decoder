@@ -83,9 +83,7 @@ Viterbi_decoder/
 └── sim/
     ├── filelist.f                         # Danh sách đường dẫn tương đối tới 6 file RTL và 8 file testbench
     ├── Makefile                           # Script tự động chạy mô phỏng, unit test, GUI và Code Coverage
-    ├── run.do                             # Script Tcl cho QuestaSim / ModelSim (GUI và Batch mode)
-    ├── log_trb.txt                        # File log tham chiếu lưu trong repo
-    └── wave_*.png                         # Ảnh chụp waveform mô phỏng kiểm chứng các khối con
+    └── run.do                             # Script Tcl cho QuestaSim / ModelSim (GUI và Batch mode)
 ```
 
 ---
@@ -123,7 +121,7 @@ Viterbi_decoder/
 | **Chạy 1 Unit Test** | `make unit TB=<tên_tb>` *(hoặc `make <tên_tb>`)* | Ví dụ: `make unit TB=tb_in_buf` hoặc viết gọn `make tb_ctrl` (hỗ trợ cả 7 unit test: `tb_in_buf`, `tb_ctrl`, `tb_bmc`, `tb_acs`, `tb_met_upd`, `tb_sur_mem`, `tb_trb`). |
 | **Chạy toàn bộ 7 Unit Test** | `make all_unit` | Tự động chạy lần lượt 7 unit testbench, in bảng tổng hợp và cập nhật `run/summary.txt`. |
 | **Chạy toàn bộ Regression** | `make regress` | Chạy tất cả 8 testbench (7 unit + `tb_viterbi_top`) và in trực tiếp bảng tổng hợp `run/summary.txt`. |
-| **Mở Waveform GUI** | `make gui` *(hoặc `make gui TB=<tên_tb>`)* | Mở QuestaSim GUI (mặc định `TB=tb_viterbi_top`), tự động add đầy đủ tín hiệu `TB`, `DUT` và các module con bên trong `dut`, chạy `run -all` và `wave zoom full` (không hiện popup thoát `$finish`). |
+| **Mở Waveform GUI** | `make gui` *(hoặc `make gui TB=<tên_tb>`)* | Mở QuestaSim GUI (mặc định `TB=tb_viterbi_top`), tự động add tín hiệu của `DUT` và gom nhóm các khối con bên trong `dut` (ẩn biến trung gian của testbench), chạy `run -all` và `wave zoom full`. |
 | **Đo Coverage 1 Testbench** | `make cov TB=<tên_tb>` *(hoặc `make cov_unit TB=<tên_tb>`)* | Biên dịch RTL với `+cover=sbceft` vào `run/work/rtl_cov_lib/`, chạy `vsim -coverage`, xuất `run/cov/ucdb/cov_<TB>.ucdb`, báo cáo text `run/cov/reports/cov_<TB>.txt` và HTML `run/cov/html/<TB>/`. |
 | **Đo & gộp Coverage toàn bộ** | `make cov_all` | Chạy `make cov` cho toàn bộ 8 testbench trong `COV_TESTS` (chỉ xuất 1 bộ HTML gộp chính để giữ gọn), tự động gọi `make cov_merge` và cập nhật `run/summary.txt`. |
 | **Gộp các UCDB hiện có** | `make cov_merge` | Gộp các file `run/cov/ucdb/cov_*.ucdb` thành `run/cov/ucdb/cov_merged.ucdb`, xuất `run/cov/merged/summary.txt`, `run/cov/merged/details_du.txt` và HTML `run/cov/merged/html/`. |
@@ -184,7 +182,7 @@ Script `sim/run.do` hỗ trợ cả giao diện **GUI** lẫn dòng lệnh **Bat
    do run.do cov              ;# Chạy tb_viterbi_top + thu thập & xuất Code Coverage
    do run.do tb_ctrl cov      ;# Chạy tb_ctrl + thu thập & xuất Code Coverage
    ```
-   - Khi chạy ở chế độ GUI, `run.do` tự động gom tín hiệu vào các nhóm `TB_<tên_tb>`, `DUT`, và đệ quy các khối con bên trong `dut` (nếu có), sau đó chạy `run -all` và `wave zoom full`.
+   - Khi chạy ở chế độ GUI, `run.do` mặc định chỉ add tín hiệu của `DUT` (`dut/*`) và gom nhóm các khối con bên trong `dut` (ẩn các biến đếm/chuỗi của testbench để tránh lặp), sau đó chạy `run -all` và `wave zoom full`.
    - Khi bật tham số `cov`, kết quả được lưu vào `sim/run/cov/ucdb/cov_<TB>.ucdb`, `sim/run/cov/reports/cov_<TB>.txt` và thư mục HTML `sim/run/cov/html/<TB>/`.
 
 #### B. Chạy từ Terminal bằng `vsim -c` (Batch mode — dùng được trên PowerShell / CMD)
