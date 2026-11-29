@@ -32,5 +32,6 @@ modelsim.ini
 Thumbs.db
 *~
 
-# Codex
-.codex/
+# Personal task checklists
+docs/checklist_nhat.md
+docs/checklist_tuyen.md
