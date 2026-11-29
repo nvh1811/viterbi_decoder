@@ -199,13 +199,13 @@ cov: $(RTL_COV_LIB)/.stamp
 	$(call compile_tb_unit,$(TB_COV_LIB),$(LOG_BUILD)/cov_$(TB).log)
 	vsim -c -coverage $(VOPT_FLAGS_COV) -L $(RTL_COV_LIB) -work $(TB_COV_LIB) $(TB) \
 		-do "coverage save -onexit $(COV_UCDB)/cov_$(TB).ucdb; run -all; quit -f" | tee $(LOG_COV)/sim_cov_$(TB).log
-	MSYS_NO_PATHCONV=1 vcover report -details -code $(COV_RPT) -instance=/$(TB)/$(DUT_INST) $(COV_UCDB)/cov_$(TB).ucdb > $(COV_RPT_DIR)/cov_$(TB).txt
+	MSYS_NO_PATHCONV=1 vcover report -recursive -details -code $(COV_RPT) -instance=/$(TB)/$(DUT_INST) $(COV_UCDB)/cov_$(TB).ucdb > $(COV_RPT_DIR)/cov_$(TB).txt
 	@if [ "$(COV_PER_TB_HTML)" = "1" ]; then \
 		mkdir -p $(COV_HTML); \
-		MSYS_NO_PATHCONV=1 vcover report -html -output $(COV_HTML)/$(TB) -details -codeAll -instance=/$(TB)/$(DUT_INST) $(COV_UCDB)/cov_$(TB).ucdb; \
+		MSYS_NO_PATHCONV=1 vcover report -html -output $(COV_HTML)/$(TB) -details -codeAll -recursive -instance=/$(TB)/$(DUT_INST) $(COV_UCDB)/cov_$(TB).ucdb; \
 	fi
 	@echo "--- Coverage Summary ($(TB)/$(DUT_INST), code=$(COV_RPT)) ---"
-	MSYS_NO_PATHCONV=1 vcover report -summary -code $(COV_RPT) -instance=/$(TB)/$(DUT_INST) $(COV_UCDB)/cov_$(TB).ucdb
+	MSYS_NO_PATHCONV=1 vcover report -summary -recursive -code $(COV_RPT) -instance=/$(TB)/$(DUT_INST) $(COV_UCDB)/cov_$(TB).ucdb
 	$(call check_sim_log,$(LOG_COV)/sim_cov_$(TB).log)
 
 cov_unit: cov

@@ -159,10 +159,10 @@ if {$COV_MODE == 1} {
     coverage save $ucdb_file
     echo "=== COVERAGE SUMMARY ($TB_TOP/dut) ==="
     if {[find instances sim:/$TB_TOP/dut] ne ""} {
-        catch {exec vcover report -summary -code bcesf -instance=/$TB_TOP/dut $ucdb_file} rpt_summary
+        catch {exec vcover report -summary -recursive -code bcesf -instance=/$TB_TOP/dut $ucdb_file} rpt_summary
         echo $rpt_summary
-        catch {exec vcover report -details -code bcesf -instance=/$TB_TOP/dut -output ${COV_RPT_DIR}/cov_${TB_TOP}.txt $ucdb_file}
-        catch {exec vcover report -html -output ${COV_HTML}/${TB_TOP} -details -codeAll -instance=/$TB_TOP/dut $ucdb_file}
+        catch {exec vcover report -recursive -details -code bcesf -instance=/$TB_TOP/dut -output ${COV_RPT_DIR}/cov_${TB_TOP}.txt $ucdb_file}
+        catch {exec vcover report -html -output ${COV_HTML}/${TB_TOP} -details -codeAll -recursive -instance=/$TB_TOP/dut $ucdb_file}
     } else {
         catch {exec vcover report -summary -code bcesf $ucdb_file} rpt_summary
         echo $rpt_summary
