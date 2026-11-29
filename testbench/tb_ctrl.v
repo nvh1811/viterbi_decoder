@@ -131,7 +131,7 @@ module tb_ctrl;
         @(posedge clk);
         check_enables(7'b0000000, 1'b0, "IDLE ke tiep: output_done tu ha ve 0");
 
-        // 8. Kiem tra Reset giua chung khi dang FORWARD
+        // 8. Kiem tra Reset giua chung khi dang FORWARD (FORWARD -> IDLE)
         @(negedge clk);
         viterbi_enable = 1'b1;
         @(posedge clk);
@@ -139,7 +139,36 @@ module tb_ctrl;
         viterbi_enable = 1'b0;
         rstn           = 1'b0;
         @(posedge clk);
-        check_enables(7'b0000000, 1'b0, "Reset giua chung: Huy khung ve IDLE");
+        check_enables(7'b0000000, 1'b0, "Reset giua FORWARD: Huy khung ve IDLE");
+        @(negedge clk);
+        rstn = 1'b1;
+
+        @(negedge clk);
+        viterbi_enable = 1'b1;
+        @(posedge clk);
+        @(negedge clk);
+        viterbi_enable = 1'b0;
+        repeat (8) @(posedge clk);
+        check_enables(7'b0000100, 1'b0, "Truoc reset SELECT: Dang o trang thai SELECT");
+        @(negedge clk);
+        rstn = 1'b0;
+        check_enables(7'b0000000, 1'b0, "Reset giua SELECT: Huy khung ve IDLE");
+        @(posedge clk);
+        @(negedge clk);
+        rstn = 1'b1;
+
+        // 8c. Kiem tra Reset giua chung khi dang TRACEBACK (TRACEBACK -> IDLE)
+        @(negedge clk);
+        viterbi_enable = 1'b1;
+        @(posedge clk);
+        @(negedge clk);
+        viterbi_enable = 1'b0;
+        repeat (9) @(posedge clk);
+        check_enables(7'b0000010, 1'b0, "Truoc reset TRACEBACK: Dang o trang thai TRACEBACK");
+        @(negedge clk);
+        rstn = 1'b0;
+        check_enables(7'b0000000, 1'b0, "Reset giua TRACEBACK: Huy khung ve IDLE");
+        @(posedge clk);
         @(negedge clk);
         rstn = 1'b1;
 
