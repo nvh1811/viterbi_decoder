@@ -114,19 +114,16 @@ lappend vsim_cmd $TB_TOP
 
 eval $vsim_cmd
 
-# 6. Nếu ở chế độ đồ họa (GUI), thêm Waveform theo nhóm phân cấp rõ ràng
+# 6. Nếu ở chế độ đồ họa (GUI), chỉ thêm Waveform của DUT (ẩn biến đếm/chuỗi của testbench)
 if {[batch_mode] == 0} {
     configure wave -signalnamewidth 1
     configure wave -timelineunits ns
 
-    add wave -noupdate -divider "TESTBENCH ($TB_TOP)"
-    add wave -noupdate -group "TB_$TB_TOP" sim:/$TB_TOP/*
-
     if {[find instances sim:/$TB_TOP/dut] ne ""} {
-        add wave -noupdate -divider "DUT (/dut)"
-        add wave -noupdate -group "DUT" sim:/$TB_TOP/dut/*
+        add wave -noupdate -divider "DUT ($TB_TOP/dut)"
+        add wave -noupdate sim:/$TB_TOP/dut/*
 
-        # Tự động add thêm các khối con bên trong DUT (nếu có)
+        # Tự động add thêm các khối con bên trong DUT (nếu có) theo từng group
         set sub_insts [find instances -recursive sim:/$TB_TOP/dut/*]
         foreach inst $sub_insts {
             set inst_path [lindex $inst 0]
@@ -135,6 +132,9 @@ if {[batch_mode] == 0} {
                 catch {add wave -noupdate -group $grp_name sim:${inst_path}/*}
             }
         }
+    } else {
+        add wave -noupdate -divider "TESTBENCH ($TB_TOP)"
+        add wave -noupdate -group "TB_$TB_TOP" sim:/$TB_TOP/*
     }
 }
 

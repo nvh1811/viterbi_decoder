@@ -136,11 +136,11 @@ sim: $(RTL_LIB)/.stamp
 	$(call check_sim_log,$(LOG_SIM)/$(TB).log)
 	@$(MAKE) --no-print-directory summary
 
-# 2. Mở giao diện Waveform GUI (kèm tín hiệu nội bộ DUT và chống popup $finish)
+# 2. Mở giao diện Waveform GUI (mặc định chỉ add tín hiệu DUT để tránh trùng lặp & ẩn biến testbench)
 gui: $(RTL_LIB)/.stamp
 	$(call compile_tb_unit,$(TB_LIB),$(LOG_BUILD)/$(TB).log)
 	vsim -gui -onfinish stop $(VOPT_FLAGS_GUI) -L $(RTL_LIB) -work $(TB_LIB) $(TB) -do \
-		'configure wave -signalnamewidth 1; configure wave -timelineunits ns; add wave -noupdate -group "TB_$(TB)" sim:/$(TB)/*; if {[find instances sim:/$(TB)/dut] ne ""} { add wave -noupdate -group "DUT" sim:/$(TB)/dut/*; foreach inst [find instances -recursive sim:/$(TB)/dut/*] { set p [lindex $$inst 0]; if {$$p ne "" && $$p ne "/$(TB)/dut"} { catch {add wave -noupdate -group [string map [list "/$(TB)/dut/" ""] $$p] sim:$${p}/*} } } }; run -all; wave zoom full'
+		'configure wave -signalnamewidth 1; configure wave -timelineunits ns; if {[find instances sim:/$(TB)/dut] ne ""} { add wave -noupdate -divider "DUT ($(TB)/dut)"; add wave -noupdate sim:/$(TB)/dut/*; foreach inst [find instances -recursive sim:/$(TB)/dut/*] { set p [lindex $$inst 0]; if {$$p ne "" && $$p ne "/$(TB)/dut"} { catch {add wave -noupdate -group [string map [list "/$(TB)/dut/" ""] $$p] sim:$${p}/*} } } } else { add wave -noupdate -group "TB_$(TB)" sim:/$(TB)/* }; run -all; wave zoom full'
 
 # 3. Chạy từng Unit Test cụ thể (VD: make unit TB=tb_in_buf hoặc make tb_in_buf)
 unit: sim
