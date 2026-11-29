@@ -1,37 +1,42 @@
+// Khối trb (Traceback): chọn state PM nhỏ nhất, truy vết 8 bước và xuất bản tin 8-bit
 module trb (
-    input  wire        clk,            
-    input  wire        rstn,          
-    input  wire [19:0] met_upd_pm,         
-    input  wire [3:0]  sur_mem_word,  
-    input  wire [2:0]  ctrl_tb_cnt,       
-    input  wire        ctrl_sel_flag,      
-    input  wire        ctrl_tb_en,          
-    input  wire        ctrl_out_flag,        
-    output reg  [7:0]  output_data        
+    input  wire        clk,             // xung clock hệ thống
+    input  wire        rstn,            // reset bất đồng bộ mức thấp
+    input  wire [19:0] met_upd_pm,      // bus 4 PM từ met_upd
+    input  wire [3:0]  sur_mem_word,    // 4 bit quyết định đọc từ sur_mem
+    input  wire [2:0]  ctrl_tb_cnt,     // bộ đếm lùi 7..0 từ ctrl
+    input  wire        ctrl_sel_flag,   // cờ pha SELECT (chọn state bắt đầu)
+    input  wire        ctrl_tb_en,      // cờ pha TRACEBACK (lùi từng bước)
+    input  wire        ctrl_out_flag,   // cờ pha DONE (chốt kết quả ra output_data)
+    output reg  [7:0]  output_data      // bản tin 8-bit đã giải mã
 );
+    // Tách bus 20-bit thành 4 giá trị PM 5-bit
     wire [4:0] pm00 = met_upd_pm[4:0];
     wire [4:0] pm01 = met_upd_pm[9:5];
     wire [4:0] pm10 = met_upd_pm[14:10];
     wire [4:0] pm11 = met_upd_pm[19:15];
 
-    wire [1:0] min_st;
+    wire [1:0] min_st;                  // state có PM nhỏ nhất ở pha SELECT
 
-    wire dec;
-    wire [1:0] prev_st;
+    wire       dec;                     // bit quyết định ứng với tb_st hiện tại
+    wire [1:0] prev_st;                 // state cha trước đó trên trellis
 
-    reg [1:0] tb_st;
-    reg [7:0] work_reg;
+    reg [1:0] tb_st;                    // state đang xét trong quá trình truy vết
+    reg [7:0] work_reg;                 // thanh ghi gom dần 8 bit giải mã
 
+    // Tìm PM nhỏ nhất; nếu bằng nhau ưu tiên theo thứ tự 00 -> 01 -> 10 -> 11
     assign min_st =     (pm00 <= pm01 && pm00 <= pm10 && pm00 <= pm11) ? 2'b00 :
                         (pm01 <= pm10 && pm01 <= pm11)                 ? 2'b01 :
                         (pm10 <= pm11)                                 ? 2'b10 : 2'b11;
 
+    // Chọn bit quyết định tương ứng với tb_st và tính state trước đó
     assign dec =        (tb_st == 2'b00) ? sur_mem_word[0] :
                         (tb_st == 2'b01) ? sur_mem_word[1] :
                         (tb_st == 2'b10) ? sur_mem_word[2] : sur_mem_word[3];
 
     assign prev_st = {tb_st[0], dec};
 
+    // Cập nhật thanh ghi: reset -> SELECT chọn min_st -> TRACEBACK lùi & ghi bit -> DONE xuất output
     always@(posedge clk or negedge rstn) begin
         if(!rstn) begin
             tb_st       <= 2'b00;

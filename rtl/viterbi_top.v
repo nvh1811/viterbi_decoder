@@ -1,11 +1,13 @@
+// Module top viterbi_top: bộ giải mã Viterbi quyết định cứng (K=3, R=1/2, 16-bit -> 8-bit)
 module viterbi_top (
-    input  wire        clk,
-    input  wire        rstn,
-    input  wire        viterbi_enable,
-    input  wire [15:0] input_data,
-    output wire [7:0]  output_data,
-    output wire        output_done
+    input  wire        clk,             // xung clock hệ thống (cạnh lên)
+    input  wire        rstn,            // reset bất đồng bộ mức thấp
+    input  wire        viterbi_enable,  // kích hoạt giải mã khung mới (mức cao 1 chu kỳ)
+    input  wire [15:0] input_data,      // khung dữ liệu 16-bit đầu vào
+    output wire [7:0]  output_data,     // bản tin 8-bit đã giải mã
+    output wire        output_done      // xung báo hoàn thành (1 chu kỳ sau DONE)
 );
+    // Tín hiệu điều khiển và bộ đếm từ khối ctrl
     wire        in_buf_load_flag;
     wire        met_upd_init_flag;
     wire        met_upd_en;
@@ -16,11 +18,13 @@ module viterbi_top (
     wire [2:0]  fwd_cnt;
     wire [2:0]  tb_cnt;
 
+    // Bus dữ liệu nối giữa các khối datapath
     wire [1:0]  in_buf_rx;
     wire [19:0] trb_pm;
     wire [3:0]  sur_mem_dec;
     wire [3:0]  trb_word;
 
+    // 1. Khối điều khiển FSM & bộ đếm
     ctrl u_ctrl (
         .clk                    (clk),
         .rstn                   (rstn),
@@ -37,6 +41,7 @@ module viterbi_top (
         .output_done            (output_done)
     );
 
+    // 2. Khối đệm đầu vào tách khung 16-bit thành 8 cặp 2-bit
     in_buf u_in_buf (
         .clk            (clk),
         .rstn           (rstn),
@@ -46,6 +51,7 @@ module viterbi_top (
         .met_upd_rx     (in_buf_rx)
     );
 
+    // 3. Khối tính khoảng cách và cập nhật 4 thanh ghi Path Metric
     met_upd u_met_upd (
         .clk            (clk),
         .rstn           (rstn),
@@ -56,6 +62,7 @@ module viterbi_top (
         .sur_mem_dec    (sur_mem_dec)
     );
 
+    // 4. Bộ nhớ survivor 8x4-bit lưu bit quyết định của mỗi bước
     sur_mem u_sur_mem (
         .clk          (clk),
         .rstn         (rstn),
@@ -66,6 +73,7 @@ module viterbi_top (
         .trb_word     (trb_word)
     );
 
+    // 5. Khối truy vết ngược và xuất kết quả 8-bit
     trb u_trb (
         .clk           (clk),
         .rstn          (rstn),
