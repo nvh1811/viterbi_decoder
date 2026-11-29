@@ -71,7 +71,6 @@ module tb_met_upd;
         #1;
         if (trb_pm !== 20'hFFFFF) begin
             error_count = error_count + 1;
-            $display("LOI MET_UPD: reset, trb_pm=%h, mong doi FFFFF", trb_pm);
         end
 
         @(negedge clk);
@@ -83,7 +82,6 @@ module tb_met_upd;
         #1;
         if (trb_pm !== 20'hFFFE0) begin
             error_count = error_count + 1;
-            $display("LOI MET_UPD: init, trb_pm=%h, mong doi FFFE0", trb_pm);
         end
 
         ctrl_init_flag = 1'b0;
@@ -98,19 +96,16 @@ module tb_met_upd;
 
             if (sur_mem_dec !== expected_decisions[i]) begin
                 error_count = error_count + 1;
-                $display("LOI MET_UPD buoc %0d: sur_mem_dec=%b, mong doi=%b", i, sur_mem_dec, expected_decisions[i]);
             end
 
             if (trb_pm !== old_pm) begin
                 error_count = error_count + 1;
-                $display("LOI MET_UPD buoc %0d: PM thay doi truoc canh len", i);
             end
 
             @(posedge clk);
             #1;
             if (trb_pm !== expected_pm[i]) begin
                 error_count = error_count + 1;
-                $display("LOI MET_UPD buoc %0d: trb_pm=%h, mong doi=%h", i, trb_pm, expected_pm[i]);
             end
 
             ctrl_en = 1'b0;
@@ -124,7 +119,6 @@ module tb_met_upd;
         #1;
         if (trb_pm !== old_pm) begin
             error_count = error_count + 1;
-            $display("LOI MET_UPD: PM khong giu nguyen khi ctrl_en=0");
         end
 
         #1;
@@ -132,13 +126,12 @@ module tb_met_upd;
         #1;
         if (trb_pm !== 20'hFFFFF) begin
             error_count = error_count + 1;
-            $display("LOI MET_UPD: reset bat dong bo khong dua PM ve 31 ngay lap tuc");
         end
 
         if (error_count > 0) begin
             $display("TONG SO LOI tb_met_upd = %0d", error_count);
         end
-        $finish;
+        $stop;
     end
 
 endmodule
