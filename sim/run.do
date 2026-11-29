@@ -1,6 +1,9 @@
 # =============================================================================
 # File        : sim/run.do
 # Mô tả       : Script chạy mô phỏng tự động trên ModelSim / QuestaSim
+#               Đồng bộ cấu trúc thư mục gọn gàng trong sim/run/:
+#                 run/work/do_{rtl,tb}*     : Thư viện biên dịch tạm
+#                 run/cov/{ucdb,reports,html}/ : Dữ liệu & báo cáo coverage
 # Cách dùng   :
 #   1. Trên GUI (tại cửa sổ Transcript của QuestaSim):
 #        cd D:/HUST/2026.1/VLSI/Viterbi_decoder/sim
@@ -28,18 +31,35 @@ if {$argc >= 2 && [string equal -nocase $2 "cov"]} {
     set COV_MODE 1
 }
 
-set RUN_DIR "run"
-file mkdir $RUN_DIR
+set RUN_DIR     "run"
+set WORK_DIR    "${RUN_DIR}/work"
+set COV_UCDB    "${RUN_DIR}/cov/ucdb"
+set COV_RPT_DIR "${RUN_DIR}/cov/reports"
+set COV_HTML    "${RUN_DIR}/cov/html"
 
-# 2. Đóng phiên mô phỏng đang mở (tránh khóa thư viện work khi chạy lại trên GUI)
+if {$COV_MODE == 1} {
+    set RTL_LIB "${WORK_DIR}/do_rtl_cov"
+    set TB_LIB  "${WORK_DIR}/do_tb_cov"
+} else {
+    set RTL_LIB "${WORK_DIR}/do_rtl"
+    set TB_LIB  "${WORK_DIR}/do_tb"
+}
+
+file mkdir $RUN_DIR
+file mkdir $WORK_DIR
+
+# 2. Đóng phiên mô phỏng đang mở (tránh khóa thư viện khi chạy lại trên GUI)
 catch {quit -sim}
 
-# 3. Xóa và tạo lại thư viện work
-if {[file exists work]} {
-    vdel -lib work -all
+# 3. Tạo thư viện biên dịch gọn trong sim/run/work/ (không tạo sim/work hay sim/modelsim.ini)
+if {[file exists $RTL_LIB]} {
+    vdel -lib $RTL_LIB -all
 }
-vlib work
-vmap work work
+vlib $RTL_LIB
+
+if {![file exists $TB_LIB]} {
+    vlib $TB_LIB
+}
 
 # 4. Đọc danh sách file RTL từ filelist.f và biên dịch chọn lọc
 set rtl_files {}
@@ -55,24 +75,21 @@ if {[file exists filelist.f]} {
 }
 
 set tb_file "../testbench/${TB_TOP}.v"
-set vlog_cov_opt ""
-if {$COV_MODE == 1} {
-    set vlog_cov_opt "+cover=sbceft"
-}
+set vlog_cov_opt "+cover=sbceft"
 
 if {[catch {
     if {[llength $rtl_files] > 0 && [file exists $tb_file]} {
         if {$COV_MODE == 1} {
-            eval vlog $vlog_cov_opt -timescale "1ns/1ps" -work work $rtl_files
+            eval vlog $vlog_cov_opt -timescale "1ns/1ps" -work $RTL_LIB $rtl_files
         } else {
-            eval vlog -timescale "1ns/1ps" -work work $rtl_files
+            eval vlog -timescale "1ns/1ps" -work $RTL_LIB $rtl_files
         }
-        vlog -timescale "1ns/1ps" -work work $tb_file
+        vlog -timescale "1ns/1ps" -work $TB_LIB $tb_file
     } else {
         if {$COV_MODE == 1} {
-            vlog $vlog_cov_opt -timescale "1ns/1ps" -work work -f filelist.f
+            vlog $vlog_cov_opt -timescale "1ns/1ps" -work $TB_LIB -f filelist.f
         } else {
-            vlog -timescale "1ns/1ps" -work work -f filelist.f
+            vlog -timescale "1ns/1ps" -work $TB_LIB -f filelist.f
         }
     }
 } compile_err]} {
@@ -81,12 +98,19 @@ if {[catch {
     return -code error $compile_err
 }
 
-# 5. Khởi chạy mô phỏng (+acc giữ nguyên FSM & tín hiệu nội bộ; -onfinish stop để không thoát trước khi xuất báo cáo)
-set vsim_cmd [list vsim -voptargs="+acc" -onfinish stop -work work]
+# 5. Khởi chạy mô phỏng (-onfinish stop để không thoát trước khi xuất báo cáo;
+#    GUI dùng +acc, batch coverage dùng -fsmdebug, batch thường tối ưu sạch warning)
+if {[batch_mode] == 0} {
+    set vsim_cmd [list vsim -voptargs=+acc -onfinish stop -L $RTL_LIB -work $TB_LIB]
+} elseif {$COV_MODE == 1} {
+    set vsim_cmd [list vsim -voptargs=-fsmdebug -onfinish stop -L $RTL_LIB -work $TB_LIB]
+} else {
+    set vsim_cmd [list vsim -onfinish stop -L $RTL_LIB -work $TB_LIB]
+}
 if {$COV_MODE == 1} {
     lappend vsim_cmd -coverage
 }
-lappend vsim_cmd work.$TB_TOP
+lappend vsim_cmd $TB_TOP
 
 eval $vsim_cmd
 
@@ -102,7 +126,7 @@ if {[batch_mode] == 0} {
         add wave -noupdate -divider "DUT (/dut)"
         add wave -noupdate -group "DUT" sim:/$TB_TOP/dut/*
 
-        # Tự động add thêm các khối con bên trong DUT (nếu có, vd: tb_viterbi_top, tb_met_upd)
+        # Tự động add thêm các khối con bên trong DUT (nếu có)
         set sub_insts [find instances -recursive sim:/$TB_TOP/dut/*]
         foreach inst $sub_insts {
             set inst_path [lindex $inst 0]
@@ -116,7 +140,10 @@ if {[batch_mode] == 0} {
 
 # 7. Chạy mô phỏng
 if {$COV_MODE == 1} {
-    set ucdb_file "${RUN_DIR}/cov_${TB_TOP}.ucdb"
+    file mkdir $COV_UCDB
+    file mkdir $COV_RPT_DIR
+    file mkdir $COV_HTML
+    set ucdb_file "${COV_UCDB}/cov_${TB_TOP}.ucdb"
     coverage save -onexit $ucdb_file
 }
 
@@ -128,19 +155,18 @@ if {[batch_mode] == 0} {
 
 # 8. Lưu & xuất báo cáo coverage nếu bật chế độ cov
 if {$COV_MODE == 1} {
-    set ucdb_file "${RUN_DIR}/cov_${TB_TOP}.ucdb"
+    set ucdb_file "${COV_UCDB}/cov_${TB_TOP}.ucdb"
     coverage save $ucdb_file
     echo "=== COVERAGE SUMMARY ($TB_TOP/dut) ==="
     if {[find instances sim:/$TB_TOP/dut] ne ""} {
         catch {exec vcover report -summary -code bcesf -instance=/$TB_TOP/dut $ucdb_file} rpt_summary
         echo $rpt_summary
-        catch {exec vcover report -details -code bcesf -instance=/$TB_TOP/dut -output ${RUN_DIR}/cov_${TB_TOP}.txt $ucdb_file}
-        catch {exec vcover report -details -codeAll -instance=/$TB_TOP/dut -output ${RUN_DIR}/cov_${TB_TOP}_all.txt $ucdb_file}
-        catch {exec vcover report -html -output ${RUN_DIR}/cov_html_${TB_TOP} -details -codeAll -instance=/$TB_TOP/dut $ucdb_file}
+        catch {exec vcover report -details -code bcesf -instance=/$TB_TOP/dut -output ${COV_RPT_DIR}/cov_${TB_TOP}.txt $ucdb_file}
+        catch {exec vcover report -html -output ${COV_HTML}/${TB_TOP} -details -codeAll -instance=/$TB_TOP/dut $ucdb_file}
     } else {
         catch {exec vcover report -summary -code bcesf $ucdb_file} rpt_summary
         echo $rpt_summary
-        catch {exec vcover report -details -code bcesf -output ${RUN_DIR}/cov_${TB_TOP}.txt $ucdb_file}
+        catch {exec vcover report -details -code bcesf -output ${COV_RPT_DIR}/cov_${TB_TOP}.txt $ucdb_file}
     }
     echo ">>> Da luu UCDB: $ucdb_file"
 }
