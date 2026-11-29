@@ -132,7 +132,7 @@ Viterbi_decoder/
 - `TB`: Tên module testbench cần chạy (mặc định: `tb_viterbi_top`).
 - `DUT_INST`: Tên instance DUT bên trong testbench (mặc định: `dut` — khớp với toàn bộ 8 testbench hiện tại).
 - `COV_TYPE`: Loại coverage thu thập khi biên dịch RTL (mặc định: `sbceft` = Statement, Branch, Condition, Expression, FSM, Toggle).
-- `COV_RPT`: Bộ lọc hạng mục khi in báo cáo text (mặc định: `bcesf` theo V-Plan; đặt `COV_RPT=bcesft` để hiển thị thêm Toggle).
+- `COV_RPT`: Bộ lọc hạng mục khi in báo cáo text & HTML (mặc định: `bcesf` theo V-Plan; đặt `COV_RPT=bcesft` để hiển thị thêm Toggle).
 - `COV_TESTS`: Danh sách testbench chạy trong `make cov_all` (có thể ghi đè, ví dụ `make cov_all COV_TESTS="tb_ctrl tb_viterbi_top"`).
 - `COV_PER_TB_HTML`: `1` khi chạy lẻ `make cov` (mặc định tạo HTML riêng); `0` khi chạy `make cov_all` để chỉ giữ `run/cov/merged/html/` (đặt `COV_PER_TB_HTML=1` nếu muốn xuất đủ 8 HTML riêng).
 
@@ -211,7 +211,7 @@ Nếu muốn gộp nhiều file `.ucdb` đã tạo trong `sim/run/cov/ucdb/` mà
 ```bash
 vcover merge run/cov/ucdb/cov_merged.ucdb run/cov/ucdb/cov_*.ucdb
 vcover report -summary -code bcesf run/cov/ucdb/cov_merged.ucdb
-vcover report -html -output run/cov/merged/html -details -codeAll run/cov/ucdb/cov_merged.ucdb
+MSYS_NO_PATHCONV=1 vcover report -html -output run/cov/merged/html -details -code bcesf -instance=/. run/cov/ucdb/cov_merged.ucdb
 ```
 > **Lưu ý:** Nếu gõ lệnh `vcover` thủ công trong Git Bash/MSYS2 có chứa đường dẫn instance bắt đầu bằng `/` (ví dụ `-instance=/tb_ctrl/dut`), cần thêm tiền tố `MSYS_NO_PATHCONV=1` ở đầu lệnh để tránh Git Bash tự chuyển đổi thành đường dẫn Windows.
 
