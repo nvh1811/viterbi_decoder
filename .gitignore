@@ -1,5 +1,9 @@
 # ModelSim / QuestaSim
 work/
+work_*/
+sim/run/
+cov_html*/
+*.ucdb
 transcript
 *.wlf
 *.vcd
