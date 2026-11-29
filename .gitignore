@@ -30,3 +30,6 @@ modelsim.ini
 .DS_Store
 Thumbs.db
 *~
+
+# Codex
+.codex/
