@@ -47,7 +47,7 @@ DUT_INST    ?= dut
 
 # Cờ coverage & tùy chọn xuất báo cáo:
 # - COV_TYPE        : thu thập đủ Statement, Branch, Condition, Expression, FSM, Toggle
-# - COV_RPT         : mặc định lọc 5 hạng mục theo V-Plan (bcesf); dùng COV_RPT=bcesft nếu muốn cả Toggle
+# - COV_RPT         : mặc định lọc 5 hạng mục theo V-Plan (bcesf) cho cả text & HTML; đặt COV_RPT=bcesft nếu muốn cả Toggle
 # - COV_PER_TB_HTML : 1 khi chạy lẻ `make cov`; 0 khi chạy `make cov_all` để chỉ giữ HTML gộp chính
 COV_TYPE        ?= sbceft
 COV_RPT         ?= bcesf
@@ -61,7 +61,8 @@ VOPT_FLAGS_COV := -voptargs="-fsmdebug"
 # GUI mode giữ +acc cho cửa sổ Waveform (WLF)
 VOPT_FLAGS_GUI := -voptargs="+acc"
 
-RTL_MODULES := in_buf bmc acs met_upd sur_mem trb ctrl viterbi_top
+RTL_MODULES   := in_buf bmc acs met_upd sur_mem trb ctrl viterbi_top
+RTL_COV_UNITS := in_buf bmc acs met_upd sur_mem trb ctrl
 RTL_SRCS    := $(shell grep -E '^[[:space:]]*\.\./rtl/' $(FILELIST) 2>/dev/null | tr -d '\r')
 UNIT_TESTS  := tb_in_buf tb_ctrl tb_bmc tb_acs tb_met_upd tb_sur_mem tb_trb
 ALL_TESTS   := $(UNIT_TESTS) tb_viterbi_top
@@ -199,13 +200,13 @@ cov: $(RTL_COV_LIB)/.stamp
 	$(call compile_tb_unit,$(TB_COV_LIB),$(LOG_BUILD)/cov_$(TB).log)
 	vsim -c -coverage $(VOPT_FLAGS_COV) -L $(RTL_COV_LIB) -work $(TB_COV_LIB) $(TB) \
 		-do "coverage save -onexit $(COV_UCDB)/cov_$(TB).ucdb; run -all; quit -f" | tee $(LOG_COV)/sim_cov_$(TB).log
-	MSYS_NO_PATHCONV=1 vcover report -recursive -details -code $(COV_RPT) -instance=/$(TB)/$(DUT_INST) $(COV_UCDB)/cov_$(TB).ucdb > $(COV_RPT_DIR)/cov_$(TB).txt
+	MSYS_NO_PATHCONV=1 vcover report -details -code $(COV_RPT) -instance=/$(TB)/$(DUT_INST). $(COV_UCDB)/cov_$(TB).ucdb > $(COV_RPT_DIR)/cov_$(TB).txt
 	@if [ "$(COV_PER_TB_HTML)" = "1" ]; then \
 		mkdir -p $(COV_HTML); \
-		MSYS_NO_PATHCONV=1 vcover report -html -output $(COV_HTML)/$(TB) -details -codeAll -recursive -instance=/$(TB)/$(DUT_INST) $(COV_UCDB)/cov_$(TB).ucdb; \
+		MSYS_NO_PATHCONV=1 vcover report -html -output $(COV_HTML)/$(TB) -details -code $(COV_RPT) -instance=/$(TB)/$(DUT_INST). $(COV_UCDB)/cov_$(TB).ucdb; \
 	fi
 	@echo "--- Coverage Summary ($(TB)/$(DUT_INST), code=$(COV_RPT)) ---"
-	MSYS_NO_PATHCONV=1 vcover report -summary -recursive -code $(COV_RPT) -instance=/$(TB)/$(DUT_INST) $(COV_UCDB)/cov_$(TB).ucdb
+	MSYS_NO_PATHCONV=1 vcover report -summary -code $(COV_RPT) -instance=/$(TB)/$(DUT_INST). $(COV_UCDB)/cov_$(TB).ucdb
 	$(call check_sim_log,$(LOG_COV)/sim_cov_$(TB).log)
 
 cov_unit: cov
@@ -241,11 +242,11 @@ cov_merge:
 	vcover merge $(COV_UCDB)/cov_merged.ucdb $$ucdbs; \
 	vcover report -code $(COV_RPT) $(COV_UCDB)/cov_merged.ucdb > $(COV_MERGED)/summary.txt; \
 	: > $(COV_MERGED)/details_du.txt; \
-	for du in $(RTL_MODULES); do \
-		vcover report -details -code $(COV_RPT) -du=$$du $(COV_UCDB)/cov_merged.ucdb >> $(COV_MERGED)/details_du.txt 2>/dev/null || true; \
+	for du in $(RTL_COV_UNITS); do \
+		vcover report -details -code $(COV_RPT) -du=$$du $(COV_UCDB)/cov_merged.ucdb >> $(COV_MERGED)/details_du.txt; \
 	done; \
 	rm -rf $(COV_MERGED)/html; \
-	vcover report -html -output $(COV_MERGED)/html -details -codeAll $(COV_UCDB)/cov_merged.ucdb; \
+	MSYS_NO_PATHCONV=1 vcover report -html -output $(COV_MERGED)/html -details -code $(COV_RPT) -instance=/. $(COV_UCDB)/cov_merged.ucdb; \
 	echo "=== TONG HOP COVERAGE DA GOP (code=$(COV_RPT)) ==="; \
 	cat $(COV_MERGED)/summary.txt
 
