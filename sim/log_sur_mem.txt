@@ -36,3 +36,5 @@ run -all
 wave zoom full
 # {0 ps} {127050 ps}
 coverage save sim/cov_sur_mem.ucdb
+# End time: 23:17:55 on Nov 29,2026, Elapsed time: 0:08:51
+# Errors: 0, Warnings: 4
