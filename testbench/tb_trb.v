@@ -15,7 +15,7 @@ module tb_trb;
     integer pass_cnt;
     integer err_cnt;
     integer step;
-    reg [3:0] sur_rom [0:7];
+    reg [3:0] sur_rom       [0:7];
     reg [7:0] exp_work_step [0:7];
     reg [1:0] exp_st_step   [0:7];
 

@@ -1,7 +1,6 @@
-`timescale 1ns / 1ps
+`timescale 1ns/1ps
 
 module tb_acs;
-
     reg  [4:0] met_upd_pm_a;
     reg  [4:0] met_upd_pm_b;
     reg  [1:0] bmc_bm_a;
@@ -19,12 +18,12 @@ module tb_acs;
     integer expected_dec;
 
     acs dut (
-        .met_upd_pm_a  (met_upd_pm_a),
-        .met_upd_pm_b  (met_upd_pm_b),
-        .bmc_bm_a      (bmc_bm_a),
-        .bmc_bm_b      (bmc_bm_b),
-        .met_upd_nxt_pm(met_upd_nxt_pm),
-        .met_upd_dec   (met_upd_dec)
+        .met_upd_pm_a   (met_upd_pm_a),
+        .met_upd_pm_b   (met_upd_pm_b),
+        .bmc_bm_a       (bmc_bm_a),
+        .bmc_bm_b       (bmc_bm_b),
+        .met_upd_nxt_pm (met_upd_nxt_pm),
+        .met_upd_dec    (met_upd_dec)
     );
 
     task check_acs_case;
@@ -63,6 +62,7 @@ module tb_acs;
         sweep_pass  = 0;
         error_count = 0;
 
+        // 1. Kiem tra 13 vector bien V01..V13 (Bang A.1)
         met_upd_pm_a = 0;  met_upd_pm_b = 0;  bmc_bm_a = 0; bmc_bm_b = 0; #1;
         check_acs_case(5'd0,  1'b0, "V01", 1'b1);
 
@@ -102,14 +102,15 @@ module tb_acs;
         met_upd_pm_a = 31; met_upd_pm_b = 31; bmc_bm_a = 2; bmc_bm_b = 0; #1;
         check_acs_case(5'd31, 1'b0, "V13", 1'b1);
 
+        // 2. Vet can toan bo 32 x 32 x 3 x 3 = 9216 to hop
         for (pa = 0; pa <= 31; pa = pa + 1) begin
             for (pb = 0; pb <= 31; pb = pb + 1) begin
                 for (ba = 0; ba <= 2; ba = ba + 1) begin
                     for (bb = 0; bb <= 2; bb = bb + 1) begin
                         met_upd_pm_a = pa;
                         met_upd_pm_b = pb;
-                        bmc_bm_a = ba;
-                        bmc_bm_b = bb;
+                        bmc_bm_a     = ba;
+                        bmc_bm_b     = bb;
                         #1;
 
                         sum_a = pa + ba;
@@ -118,10 +119,10 @@ module tb_acs;
                         if (sum_b >= 31) sum_b = 31;
 
                         if (sum_a <= sum_b) begin
-                            expected_pm = sum_a;
+                            expected_pm  = sum_a;
                             expected_dec = 0;
                         end else begin
-                            expected_pm = sum_b;
+                            expected_pm  = sum_b;
                             expected_dec = 1;
                         end
 
@@ -146,5 +147,4 @@ module tb_acs;
             $display("=== KET QUA tb_acs: FAIL (%0d loi) ===", error_count);
         $finish;
     end
-
 endmodule

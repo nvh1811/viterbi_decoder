@@ -1,25 +1,25 @@
-`timescale 1ns / 1ps
+`timescale 1ns/1ps
 
 module tb_met_upd;
-
-    reg clk;
-    reg rstn;
-    reg ctrl_init_flag;
-    reg ctrl_en;
-    reg [1:0] in_buf_rx;
+    reg         clk;
+    reg         rstn;
+    reg         ctrl_init_flag;
+    reg         ctrl_en;
+    reg  [1:0]  in_buf_rx;
     wire [19:0] trb_pm;
-    wire [3:0] sur_mem_dec;
+    wire [3:0]  sur_mem_dec;
 
-    reg [1:0] rx_vectors [0:7];
-    reg [3:0] expected_decisions [0:7];
-    reg [19:0] expected_pm [0:7];
+    reg  [1:0]  rx_vectors         [0:7];
+    reg  [3:0]  expected_decisions [0:7];
+    reg  [19:0] expected_pm        [0:7];
 
-    integer total_cnt;
-    integer pass_cnt;
-    integer error_count;
-    integer step_err;
-    integer i;
-    reg [19:0] old_pm;
+    integer     total_cnt;
+    integer     pass_cnt;
+    integer     error_count;
+    integer     step_err;
+    integer     i;
+    reg  [19:0] old_pm;
+    reg  [3:0]  sampled_dec;
 
     met_upd dut (
         .clk            (clk),
@@ -71,10 +71,11 @@ module tb_met_upd;
         expected_pm[6] = 20'h18863;
         expected_pm[7] = 20'h19044;
 
-        rstn = 1'b0;
+        // 1. Reset bat dong bo (rstn = 0)
+        rstn           = 1'b0;
         ctrl_init_flag = 1'b0;
-        ctrl_en = 1'b0;
-        in_buf_rx = 2'b00;
+        ctrl_en        = 1'b0;
+        in_buf_rx      = 2'b00;
 
         #1;
         total_cnt = total_cnt + 1;
@@ -86,10 +87,11 @@ module tb_met_upd;
             pass_cnt = pass_cnt + 1;
         end
 
+        // 2. Init PM khi ctrl_init_flag = 1 (uu tien hon ctrl_en = 1)
         @(negedge clk);
-        rstn = 1'b1;
+        rstn           = 1'b1;
         ctrl_init_flag = 1'b1;
-        ctrl_en = 1'b1;
+        ctrl_en        = 1'b1;
 
         @(posedge clk);
         #1;
@@ -103,22 +105,24 @@ module tb_met_upd;
         end
 
         ctrl_init_flag = 1'b0;
-        ctrl_en = 1'b0;
+        ctrl_en        = 1'b0;
 
+        // 3. 8 buoc FORWARD voi khung 0xE93E (Phu luc A.5)
         for (i = 0; i < 8; i = i + 1) begin
             @(negedge clk);
-            step_err = 0;
-            old_pm = trb_pm;
+            step_err  = 0;
+            old_pm    = trb_pm;
             in_buf_rx = rx_vectors[i];
-            ctrl_en = 1'b1;
+            ctrl_en   = 1'b1;
             #1;
+            sampled_dec = sur_mem_dec;
 
             total_cnt = total_cnt + 1;
             if (sur_mem_dec !== expected_decisions[i]) begin
                 $display("[FAIL] Buoc %0d (rx=%b): exp sur_mem_dec=%b, got=%b",
                          i, rx_vectors[i], expected_decisions[i], sur_mem_dec);
                 error_count = error_count + 1;
-                step_err = step_err + 1;
+                step_err    = step_err + 1;
             end else begin
                 pass_cnt = pass_cnt + 1;
             end
@@ -128,7 +132,7 @@ module tb_met_upd;
                 $display("[FAIL] Buoc %0d (rx=%b): trb_pm doi truoc posedge (exp=0x%h, got=0x%h)",
                          i, rx_vectors[i], old_pm, trb_pm);
                 error_count = error_count + 1;
-                step_err = step_err + 1;
+                step_err    = step_err + 1;
             end else begin
                 pass_cnt = pass_cnt + 1;
             end
@@ -140,23 +144,24 @@ module tb_met_upd;
                 $display("[FAIL] Buoc %0d (rx=%b): exp trb_pm=0x%h, got=0x%h",
                          i, rx_vectors[i], expected_pm[i], trb_pm);
                 error_count = error_count + 1;
-                step_err = step_err + 1;
+                step_err    = step_err + 1;
             end else begin
                 pass_cnt = pass_cnt + 1;
             end
 
             if (step_err == 0) begin
                 $display("[PASS] Buoc %0d (rx=%b): sur_mem_dec=%b | trb_pm=0x%h",
-                         i, rx_vectors[i], sur_mem_dec, trb_pm);
+                         i, rx_vectors[i], sampled_dec, trb_pm);
             end
 
             ctrl_en = 1'b0;
         end
 
+        // 4. Hold PM khi ctrl_en = 0
         @(negedge clk);
-        old_pm = trb_pm;
+        old_pm    = trb_pm;
         in_buf_rx = 2'b00;
-        ctrl_en = 1'b0;
+        ctrl_en   = 1'b0;
         @(posedge clk);
         #1;
         total_cnt = total_cnt + 1;
@@ -168,6 +173,7 @@ module tb_met_upd;
             pass_cnt = pass_cnt + 1;
         end
 
+        // 5. Async reset cuoi
         #1;
         rstn = 1'b0;
         #1;
@@ -189,5 +195,4 @@ module tb_met_upd;
             $display("=== KET QUA tb_met_upd: FAIL (%0d loi) ===", error_count);
         $finish;
     end
-
 endmodule

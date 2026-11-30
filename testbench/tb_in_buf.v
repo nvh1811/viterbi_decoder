@@ -8,10 +8,10 @@ module tb_in_buf;
     reg  [2:0]  ctrl_fwd_cnt;
     wire [1:0]  met_upd_rx;
 
-    integer total_cnt;
-    integer pass_cnt;
-    integer err_cnt;
-    integer i;
+    integer   total_cnt;
+    integer   pass_cnt;
+    integer   err_cnt;
+    integer   i;
     reg [1:0] exp_pair;
 
     in_buf dut (

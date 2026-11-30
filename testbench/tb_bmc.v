@@ -1,7 +1,6 @@
-`timescale 1ns / 1ps
+`timescale 1ns/1ps
 
 module tb_bmc;
-
     reg  [1:0] in_buf_rx;
     wire [1:0] acs_bm00;
     wire [1:0] acs_bm01;
@@ -26,7 +25,8 @@ module tb_bmc;
         begin
             total_cnt = total_cnt + 1;
             if (check_xz) begin
-                if ((^acs_bm00 !== 1'bx) || (^acs_bm01 !== 1'bx) || (^acs_bm10 !== 1'bx) || (^acs_bm11 !== 1'bx)) begin
+                if ((^acs_bm00 !== 1'bx) || (^acs_bm01 !== 1'bx) ||
+                    (^acs_bm10 !== 1'bx) || (^acs_bm11 !== 1'bx)) begin
                     $display("[FAIL] in_buf_rx=%b | exp X tren cac bm, got={%b,%b,%b,%b}",
                              in_buf_rx, acs_bm00, acs_bm01, acs_bm10, acs_bm11);
                     error_count = error_count + 1;
@@ -53,11 +53,12 @@ module tb_bmc;
     initial begin
         $timeformat(-9, 2, " ns", 0);
         $display("=== BAT DAU MO PHONG: tb_bmc (VT-022 | TC-02 Branch Metric Computation) ===");
-        $display("[INFO] Kiem tra 4 to hop hop le (00..11) va 3 dau vao X/Z (bx0, b0x, bzz)");
+        $display("[INFO] Kiem tra 4 to hop hop le (00..11) va 3 dau vao X/Z (2'bx0, 2'b0x, 2'bzz)");
         total_cnt   = 0;
         pass_cnt    = 0;
         error_count = 0;
 
+        // 1. Kiem tra 4 to hop nhi phan hop le (00..11)
         in_buf_rx = 2'b00;
         #1;
         check_bmc_vec({2'd0, 2'd1, 2'd1, 2'd2}, 1'b0);
@@ -74,6 +75,7 @@ module tb_bmc;
         #1;
         check_bmc_vec({2'd2, 2'd1, 2'd1, 2'd0}, 1'b0);
 
+        // 2. Kiem tra 3 dau vao X/Z (TC-02 muc 3.1.2)
         in_buf_rx = 2'bx0;
         #1;
         check_bmc_vec(8'd0, 1'b1);
@@ -95,5 +97,4 @@ module tb_bmc;
             $display("=== KET QUA tb_bmc: FAIL (%0d loi) ===", error_count);
         $finish;
     end
-
 endmodule
