@@ -106,7 +106,7 @@ module tb_trb;
         test_select_case({5'd3, 5'd3, 5'd8, 5'd3}, 2'b00, "3.5.3 Hoa 3 state (00-10-11) -> 00");
         test_select_case({5'd4, 5'd4, 5'd4, 5'd8}, 2'b01, "3.5.3 Hoa 3 state (01-10-11) -> 01");
 
-        // 5. TC-13: Giu nguyen trang thai khi cac enable = 0
+        // 5. TC-13: Giu nguyen trang thai khi cac enable = 0 (tu ca 3.5.3: tb_st=2'b01)
         @(posedge clk);
         #1;
         total_cnt = total_cnt + 1;
@@ -118,7 +118,10 @@ module tb_trb;
             pass_cnt = pass_cnt + 1;
         end
 
-        // 6. 3.6.1 & 3.6.2: SELECT -> TRACEBACK (8 nhip, assert tung buoc) -> DONE
+        // 6. 3.5.4: Hoa ca 4 state (00-01-10-11) -> 00
+        test_select_case({5'd2, 5'd2, 5'd2, 5'd2}, 2'b00, "3.5.4 Hoa 4 state (00-01-10-11) -> 00");
+
+        // 7. 3.6.1 & 3.6.2: SELECT -> TRACEBACK (8 nhip, assert tung buoc) -> DONE
         sur_rom[7] = 4'b0100; exp_work_step[7] = 8'h01; exp_st_step[7] = 2'b01;
         sur_rom[6] = 4'b0000; exp_work_step[6] = 8'h01; exp_st_step[6] = 2'b10;
         sur_rom[5] = 4'b0100; exp_work_step[5] = 8'h05; exp_st_step[5] = 2'b01;
@@ -176,7 +179,7 @@ module tb_trb;
             pass_cnt = pass_cnt + 1;
         end
 
-        // 7. 3.6.4: Uu tien khi bat dong thoi cac co canh tranh
+        // 8. 3.6.4: Uu tien khi bat dong thoi cac co canh tranh
         // 7a. rstn=0 uu tien hon ctrl_sel_flag=1
         @(negedge clk);
         rstn          = 1'b0;
