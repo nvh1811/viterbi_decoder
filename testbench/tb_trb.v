@@ -11,6 +11,8 @@ module tb_trb;
     reg         ctrl_out_flag;
     wire [7:0]  output_data;
 
+    integer total_cnt;
+    integer pass_cnt;
     integer err_cnt;
     integer step;
     reg [3:0] sur_rom [0:7];
@@ -33,7 +35,7 @@ module tb_trb;
     task test_select_case;
         input [19:0]  pm_vec;
         input [1:0]   exp_st;
-        input [255:0] msg;
+        input [639:0] msg;
         begin
             @(negedge clk);
             met_upd_pm    = pm_vec;
@@ -41,17 +43,23 @@ module tb_trb;
             @(posedge clk);
             #1;
             ctrl_sel_flag = 1'b0;
+            total_cnt = total_cnt + 1;
             if (dut.tb_st !== exp_st) begin
                 $display("[FAIL] %0s | exp_st=%b, got=%b", msg, exp_st, dut.tb_st);
                 err_cnt = err_cnt + 1;
             end else begin
                 $display("[PASS] %0s | tb_st=%b", msg, dut.tb_st);
+                pass_cnt = pass_cnt + 1;
             end
         end
     endtask
 
     initial begin
-        $display("=== BAT DAU MO PHONG: tb_trb (023 | TC-04 & TC-13) ===");
+        $timeformat(-9, 2, " ns", 0);
+        $display("=== BAT DAU MO PHONG: tb_trb (VT-023 | TC-04 & TC-13) ===");
+        $display("[INFO] Chu ky dong ho: 10.0 ns | Kiem tra reset, SELECT, truy vet 8 buoc, DONE va uu tien co");
+        total_cnt     = 0;
+        pass_cnt      = 0;
         err_cnt       = 0;
         rstn          = 1'b0;
         met_upd_pm    = 20'd0;
@@ -64,11 +72,13 @@ module tb_trb;
         // 1. TC-13: Reset
         @(posedge clk);
         #1;
+        total_cnt = total_cnt + 1;
         if (output_data !== 8'd0 || dut.tb_st !== 2'b00 || dut.work_reg !== 8'd0) begin
             $display("[FAIL] Reset: Thanh ghi chua ve 0");
             err_cnt = err_cnt + 1;
         end else begin
             $display("[PASS] TC-13: Reset tb_st, work_reg, output_data ve 0");
+            pass_cnt = pass_cnt + 1;
         end
 
         @(negedge clk);
@@ -97,11 +107,13 @@ module tb_trb;
         // 5. TC-13: Giu nguyen trang thai khi cac enable = 0
         @(posedge clk);
         #1;
+        total_cnt = total_cnt + 1;
         if (dut.tb_st !== 2'b01) begin
             $display("[FAIL] TC-13: Giu nguyen trang thai khi enable=0 (got %b)", dut.tb_st);
             err_cnt = err_cnt + 1;
         end else begin
             $display("[PASS] TC-13: Giu nguyen thanh ghi khi cac enable=0");
+            pass_cnt = pass_cnt + 1;
         end
 
         // 6. 3.6.1 & 3.6.2: SELECT -> TRACEBACK (8 nhip, check tung buoc) -> DONE
@@ -130,6 +142,7 @@ module tb_trb;
 
             @(posedge clk);
             #1;
+            total_cnt = total_cnt + 1;
             if (^dut.work_reg === 1'bx || ^dut.tb_st === 1'bx) begin
                 $display("[FAIL] 3.6.1/3.6.2 step=%0d: tin hieu X/Z (work=%h st=%b)",
                          step, dut.work_reg, dut.tb_st);
@@ -137,6 +150,7 @@ module tb_trb;
             end else begin
                 $display("[PASS] 3.6.1/3.6.2 step=%0d: work=%h tb_st=%b",
                          step, dut.work_reg, dut.tb_st);
+                pass_cnt = pass_cnt + 1;
             end
         end
 
@@ -147,11 +161,13 @@ module tb_trb;
         @(posedge clk);
         #1;
         ctrl_out_flag = 1'b0;
+        total_cnt = total_cnt + 1;
         if (output_data !== 8'hB5) begin
             $display("[FAIL] DONE: exp output_data=8'hB5 (got %h)", output_data);
             err_cnt = err_cnt + 1;
         end else begin
             $display("[PASS] DONE & 3.6.1/3.6.2: output_data=8'hB5");
+            pass_cnt = pass_cnt + 1;
         end
 
         // 7. 3.6.4: Uu tien khi bat dong thoi cac co canh tranh
@@ -162,9 +178,13 @@ module tb_trb;
         ctrl_sel_flag = 1'b1;
         @(posedge clk);
         #1;
+        total_cnt = total_cnt + 1;
         if (dut.tb_st !== 2'b00 || output_data !== 8'd0) begin
             $display("[FAIL] 3.6.4: rstn=0 khong uu tien hon ctrl_sel_flag=1");
             err_cnt = err_cnt + 1;
+        end else begin
+            $display("[PASS] 3.6.4: Uu tien rstn=0 hon ctrl_sel_flag=1");
+            pass_cnt = pass_cnt + 1;
         end
         @(negedge clk);
         rstn          = 1'b1;
@@ -179,9 +199,13 @@ module tb_trb;
         sur_mem_word  = 4'b1111;
         @(posedge clk);
         #1;
+        total_cnt = total_cnt + 1;
         if (dut.tb_st !== 2'b00) begin
             $display("[FAIL] 3.6.4: ctrl_sel_flag=1 khong uu tien hon ctrl_tb_en=1 (got %b)", dut.tb_st);
             err_cnt = err_cnt + 1;
+        end else begin
+            $display("[PASS] 3.6.4: Uu tien ctrl_sel_flag=1 hon ctrl_tb_en=1 | tb_st=%b", dut.tb_st);
+            pass_cnt = pass_cnt + 1;
         end
         @(negedge clk);
         ctrl_sel_flag = 1'b0;
@@ -195,14 +219,21 @@ module tb_trb;
         sur_mem_word  = 4'b0100;
         @(posedge clk);
         #1;
+        total_cnt = total_cnt + 1;
         if (output_data !== 8'h00) begin
             $display("[FAIL] 3.6.4: ctrl_tb_en=1 khong uu tien hon ctrl_out_flag=1 (got %h)", output_data);
             err_cnt = err_cnt + 1;
+        end else begin
+            $display("[PASS] 3.6.4: Uu tien ctrl_tb_en=1 hon ctrl_out_flag=1 | output_data=%h", output_data);
+            pass_cnt = pass_cnt + 1;
         end
         @(negedge clk);
         ctrl_tb_en    = 1'b0;
         ctrl_out_flag = 1'b0;
 
+        $display("------------------------------------------------------------");
+        $display("[SUMMARY] TB=tb_trb | Total=%0d | Pass=%0d | Fail=%0d | Time=%0t",
+                 total_cnt, pass_cnt, err_cnt, $realtime);
         if (err_cnt == 0)
             $display("=== KET QUA tb_trb: PASS 100%% (0 loi) ===");
         else
