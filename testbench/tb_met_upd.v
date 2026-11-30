@@ -14,7 +14,10 @@ module tb_met_upd;
     reg [3:0] expected_decisions [0:7];
     reg [19:0] expected_pm [0:7];
 
+    integer total_cnt;
+    integer pass_cnt;
     integer error_count;
+    integer step_err;
     integer i;
     reg [19:0] old_pm;
 
@@ -34,6 +37,11 @@ module tb_met_upd;
     end
 
     initial begin
+        $timeformat(-9, 2, " ns", 0);
+        $display("=== BAT DAU MO PHONG: tb_met_upd (VT-022 | TC-13 Reset, Init, Hold & 8 buoc 0xE93E) ===");
+        $display("[INFO] Chu ky dong ho: 5.0 ns | Kiem tra reset, init, sur_mem_dec, trb_pm va hold qua 8 buoc");
+        total_cnt   = 0;
+        pass_cnt    = 0;
         error_count = 0;
 
         rx_vectors[0] = 2'b11;
@@ -69,8 +77,13 @@ module tb_met_upd;
         in_buf_rx = 2'b00;
 
         #1;
+        total_cnt = total_cnt + 1;
         if (trb_pm !== 20'hFFFFF) begin
+            $display("[FAIL] Reset (rstn=0): exp trb_pm=0xfffff, got=0x%h", trb_pm);
             error_count = error_count + 1;
+        end else begin
+            $display("[PASS] Reset (rstn=0): Khoi tao pm={31,31,31,31} | trb_pm=0x%h", trb_pm);
+            pass_cnt = pass_cnt + 1;
         end
 
         @(negedge clk);
@@ -80,8 +93,13 @@ module tb_met_upd;
 
         @(posedge clk);
         #1;
+        total_cnt = total_cnt + 1;
         if (trb_pm !== 20'hFFFE0) begin
+            $display("[FAIL] Init (ctrl_init_flag=1): exp trb_pm=0xfffe0, got=0x%h", trb_pm);
             error_count = error_count + 1;
+        end else begin
+            $display("[PASS] Init (ctrl_init_flag=1): Dat pm={0,31,31,31} | trb_pm=0x%h", trb_pm);
+            pass_cnt = pass_cnt + 1;
         end
 
         ctrl_init_flag = 1'b0;
@@ -89,23 +107,47 @@ module tb_met_upd;
 
         for (i = 0; i < 8; i = i + 1) begin
             @(negedge clk);
+            step_err = 0;
             old_pm = trb_pm;
             in_buf_rx = rx_vectors[i];
             ctrl_en = 1'b1;
             #1;
 
+            total_cnt = total_cnt + 1;
             if (sur_mem_dec !== expected_decisions[i]) begin
+                $display("[FAIL] Buoc %0d (rx=%b): exp sur_mem_dec=%b, got=%b",
+                         i, rx_vectors[i], expected_decisions[i], sur_mem_dec);
                 error_count = error_count + 1;
+                step_err = step_err + 1;
+            end else begin
+                pass_cnt = pass_cnt + 1;
             end
 
+            total_cnt = total_cnt + 1;
             if (trb_pm !== old_pm) begin
+                $display("[FAIL] Buoc %0d (rx=%b): trb_pm doi truoc posedge (exp=0x%h, got=0x%h)",
+                         i, rx_vectors[i], old_pm, trb_pm);
                 error_count = error_count + 1;
+                step_err = step_err + 1;
+            end else begin
+                pass_cnt = pass_cnt + 1;
             end
 
             @(posedge clk);
             #1;
+            total_cnt = total_cnt + 1;
             if (trb_pm !== expected_pm[i]) begin
+                $display("[FAIL] Buoc %0d (rx=%b): exp trb_pm=0x%h, got=0x%h",
+                         i, rx_vectors[i], expected_pm[i], trb_pm);
                 error_count = error_count + 1;
+                step_err = step_err + 1;
+            end else begin
+                pass_cnt = pass_cnt + 1;
+            end
+
+            if (step_err == 0) begin
+                $display("[PASS] Buoc %0d (rx=%b): sur_mem_dec=%b | trb_pm=0x%h",
+                         i, rx_vectors[i], sur_mem_dec, trb_pm);
             end
 
             ctrl_en = 1'b0;
@@ -117,21 +159,35 @@ module tb_met_upd;
         ctrl_en = 1'b0;
         @(posedge clk);
         #1;
+        total_cnt = total_cnt + 1;
         if (trb_pm !== old_pm) begin
+            $display("[FAIL] Hold (ctrl_en=0): exp trb_pm=0x%h, got=0x%h", old_pm, trb_pm);
             error_count = error_count + 1;
+        end else begin
+            $display("[PASS] Hold (ctrl_en=0): Giu nguyen trb_pm=0x%h", trb_pm);
+            pass_cnt = pass_cnt + 1;
         end
 
         #1;
         rstn = 1'b0;
         #1;
+        total_cnt = total_cnt + 1;
         if (trb_pm !== 20'hFFFFF) begin
+            $display("[FAIL] Async Reset (rstn=0): exp trb_pm=0xfffff, got=0x%h", trb_pm);
             error_count = error_count + 1;
+        end else begin
+            $display("[PASS] Async Reset (rstn=0): Xoa pm ve {31,31,31,31} | trb_pm=0x%h", trb_pm);
+            pass_cnt = pass_cnt + 1;
         end
 
-        if (error_count > 0) begin
-            $display("TONG SO LOI tb_met_upd = %0d", error_count);
-        end
-        $stop;
+        $display("------------------------------------------------------------");
+        $display("[SUMMARY] TB=tb_met_upd | Total=%0d | Pass=%0d | Fail=%0d | Time=%0t",
+                 total_cnt, pass_cnt, error_count, $realtime);
+        if (error_count == 0)
+            $display("=== KET QUA tb_met_upd: PASS 100%% (0 loi) ===");
+        else
+            $display("=== KET QUA tb_met_upd: FAIL (%0d loi) ===", error_count);
+        $finish;
     end
 
 endmodule
