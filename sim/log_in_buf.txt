@@ -1,0 +1,44 @@
+# ** Note: (vsim-220) 'modelsim.ini' is used as the ini file.
+# vsim -coverage -onfinish stop -voptargs=""+acc"" -l ./sim/log_in_buf.txt work.tb_in_buf 
+# Start time: 10:56:42 on Nov 30,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# ** Warning: (vopt-10908) Some optimizations are turned off because the +acc switch is in effect.
+# ** Note: (vopt-220) 'modelsim.ini' is used as the ini file.
+# ** Note: (vsim-12126) Error and warning message counts have been restored: Errors=0, Warnings=1.
+# Loading work.tb_in_buf(fast)
+# Loading work.in_buf(fast)
+# ** Warning: (vsim-8634) Code was not compiled with coverage options.
+add wave -r /*
+run -all
+# === BAT DAU MO PHONG: tb_in_buf (VT-021 | TC-01 & TC-13) ===
+# [INFO] Chu ky dong ho: 10.0 ns | Kiem tra reset, giu trang thai va tach khung 16-bit
+# [PASS] TC-13: Uu tien rstn=0 bo qua ctrl_load_flag=1 | met_upd_rx=00
+# [PASS] TC-13: Giu nguyen frm_reg=0 khi ctrl_load_flag=0 | met_upd_rx=00
+# [PASS] frm_reg chot thanh cong khung 0xa55a
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=10
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=10
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=01
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=01
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=01
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=01
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=10
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=10
+# [PASS] frm_reg chot thanh cong khung 0xf00f
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=11
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=11
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=00
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=00
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=00
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=00
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=11
+# [PASS] TC-01: Tach cap bit dung thu tu tu trai sang phai | met_upd_rx=11
+# [PASS] TC-13: Reset bat dong bo xoa frm_reg giua chung | met_upd_rx=00
+# ------------------------------------------------------------
+# [SUMMARY] TB=tb_in_buf | Total=21 | Pass=21 | Fail=0 | Time=208.00 ns
+# === KET QUA tb_in_buf: PASS 100% (0 loi) ===
+# ** Note: $finish    : ./testbench/tb_in_buf.v(117)
+#    Time: 208 ns  Iteration: 0  Instance: /tb_in_buf
+# Break in Module tb_in_buf at ./testbench/tb_in_buf.v line 117
+wave zoom full
+# {0 ps} {218400 ps}
+coverage save ./sim/cov_in_buf.ucdb

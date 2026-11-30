@@ -16,6 +16,8 @@ module tb_trb;
     integer err_cnt;
     integer step;
     reg [3:0] sur_rom [0:7];
+    reg [7:0] exp_work_step [0:7];
+    reg [1:0] exp_st_step   [0:7];
 
     trb dut (
         .clk           (clk),
@@ -116,15 +118,15 @@ module tb_trb;
             pass_cnt = pass_cnt + 1;
         end
 
-        // 6. 3.6.1 & 3.6.2: SELECT -> TRACEBACK (8 nhip, check tung buoc) -> DONE
-        sur_rom[7] = 4'b0100;
-        sur_rom[6] = 4'b0000;
-        sur_rom[5] = 4'b0100;
-        sur_rom[4] = 4'b0010;
-        sur_rom[3] = 4'b0000;
-        sur_rom[2] = 4'b0100;
-        sur_rom[1] = 4'b0010;
-        sur_rom[0] = 4'b0000;
+        // 6. 3.6.1 & 3.6.2: SELECT -> TRACEBACK (8 nhip, assert tung buoc) -> DONE
+        sur_rom[7] = 4'b0100; exp_work_step[7] = 8'h01; exp_st_step[7] = 2'b01;
+        sur_rom[6] = 4'b0000; exp_work_step[6] = 8'h01; exp_st_step[6] = 2'b10;
+        sur_rom[5] = 4'b0100; exp_work_step[5] = 8'h05; exp_st_step[5] = 2'b01;
+        sur_rom[4] = 4'b0010; exp_work_step[4] = 8'h05; exp_st_step[4] = 2'b11;
+        sur_rom[3] = 4'b0000; exp_work_step[3] = 8'h15; exp_st_step[3] = 2'b10;
+        sur_rom[2] = 4'b0100; exp_work_step[2] = 8'h35; exp_st_step[2] = 2'b01;
+        sur_rom[1] = 4'b0010; exp_work_step[1] = 8'h35; exp_st_step[1] = 2'b11;
+        sur_rom[0] = 4'b0000; exp_work_step[0] = 8'hB5; exp_st_step[0] = 2'b10;
 
         @(negedge clk);
         met_upd_pm    = {5'd9, 5'd1, 5'd5, 5'd4};
@@ -146,6 +148,10 @@ module tb_trb;
             if (^dut.work_reg === 1'bx || ^dut.tb_st === 1'bx) begin
                 $display("[FAIL] 3.6.1/3.6.2 step=%0d: tin hieu X/Z (work=%h st=%b)",
                          step, dut.work_reg, dut.tb_st);
+                err_cnt = err_cnt + 1;
+            end else if (dut.work_reg !== exp_work_step[step] || dut.tb_st !== exp_st_step[step]) begin
+                $display("[FAIL] 3.6.1/3.6.2 step=%0d: exp work=%h st=%b | got work=%h st=%b",
+                         step, exp_work_step[step], exp_st_step[step], dut.work_reg, dut.tb_st);
                 err_cnt = err_cnt + 1;
             end else begin
                 $display("[PASS] 3.6.1/3.6.2 step=%0d: work=%h tb_st=%b",
@@ -211,20 +217,39 @@ module tb_trb;
         ctrl_sel_flag = 1'b0;
         ctrl_tb_en    = 1'b0;
 
-        // 7c. ctrl_tb_en=1 uu tien hon ctrl_out_flag=1
+        // 7c. Tao work_reg != output_data truoc (hien output_data = 8'h00),
+        // sau do bat dong thoi ctrl_tb_en=1 va ctrl_out_flag=1
+        @(negedge clk);
+        met_upd_pm    = {5'd9, 5'd1, 5'd5, 5'd4};
+        ctrl_sel_flag = 1'b1;
+        @(posedge clk);
+        #1;
+        @(negedge clk);
+        ctrl_sel_flag = 1'b0;
+
+        // Nhip chuan bi: tb_st dang la 2'b10 -> ghi tb_st[1]=1 vao work_reg[1] => work_reg = 8'h02 (!= 8'h00)
+        ctrl_tb_en   = 1'b1;
+        ctrl_tb_cnt  = 3'd6;
+        sur_mem_word = 4'b0000;
+        @(posedge clk);
+        #1;
+
+        // Nhip test 7c: bat dong thoi ctrl_tb_en=1 va ctrl_out_flag=1
         @(negedge clk);
         ctrl_tb_en    = 1'b1;
         ctrl_out_flag = 1'b1;
-        ctrl_tb_cnt   = 3'd7;
-        sur_mem_word  = 4'b0100;
+        ctrl_tb_cnt   = 3'd5;
+        sur_mem_word  = 4'b0000;
         @(posedge clk);
         #1;
         total_cnt = total_cnt + 1;
-        if (output_data !== 8'h00) begin
-            $display("[FAIL] 3.6.4: ctrl_tb_en=1 khong uu tien hon ctrl_out_flag=1 (got %h)", output_data);
+        if (dut.work_reg !== 8'h02 || output_data !== 8'h00) begin
+            $display("[FAIL] 3.6.4: ctrl_tb_en=1 khong thang ctrl_out_flag=1 (exp work=02 out=00 | got work=%h out=%h)",
+                     dut.work_reg, output_data);
             err_cnt = err_cnt + 1;
         end else begin
-            $display("[PASS] 3.6.4: Uu tien ctrl_tb_en=1 hon ctrl_out_flag=1 | output_data=%h", output_data);
+            $display("[PASS] 3.6.4: Uu tien ctrl_tb_en=1 hon ctrl_out_flag=1 | work_reg=%h output_data=%h",
+                     dut.work_reg, output_data);
             pass_cnt = pass_cnt + 1;
         end
         @(negedge clk);
