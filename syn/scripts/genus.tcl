@@ -7,7 +7,6 @@ set_db [get_db lib_cells *SDFF*] .dont_use true
 
 # Bat chen clock gating tu dong (ICG) de giam power va mux hoi tiep o thanh ghi
 set_db lp_insert_clock_gating true
-set_db lp_clock_gating_min_flops 3
 
 read_hdl { viterbi_top.v in_buf.v met_upd.v sur_mem.v trb.v ctrl.v }
 
