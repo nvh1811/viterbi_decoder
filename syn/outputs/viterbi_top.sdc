@@ -1,6 +1,6 @@
 # ####################################################################
 
-#  Created by Genus(TM) Synthesis Solution 23.17-s085_1 on Wed Dec 09 18:23:24 +07 2026
+#  Created by Genus(TM) Synthesis Solution 23.17-s085_1 on Wed Dec 09 19:23:45 +07 2026
 
 # ####################################################################
 
@@ -43,6 +43,9 @@ set_output_delay -clock [get_clocks clk] -add_delay -max 0.5 [get_ports {output_
 set_output_delay -clock [get_clocks clk] -add_delay -max 0.5 [get_ports {output_data[0]}]
 set_output_delay -clock [get_clocks clk] -add_delay -max 0.5 [get_ports output_done]
 set_wire_load_mode "enclosed"
+set_dont_use false [get_lib_cells sky130_ss_1.62_125/ICGX1]
+set_dont_use false [get_lib_cells sky130_ss_1.62_125/ICGX2]
+set_dont_use false [get_lib_cells sky130_ss_1.62_125/ICGX4]
 set_dont_use true [get_lib_cells sky130_ss_1.62_125/SDFFRX1]
 set_dont_use true [get_lib_cells sky130_ss_1.62_125/SDFFRX4]
 set_dont_use true [get_lib_cells sky130_ss_1.62_125/SDFFSRX1]
