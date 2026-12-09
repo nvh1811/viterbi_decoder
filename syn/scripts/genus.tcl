@@ -5,6 +5,10 @@ read_libs sky130_ss_1.62_125_nldm.lib
 
 set_db [get_db lib_cells *SDFF*] .dont_use true
 
+# Mo khoa cell ICGX* (trong file .lib dang dat mac dinh dont_use/dont_touch = true)
+set_db [get_db base_cells ICGX*] .dont_use false
+set_db [get_db base_cells ICGX*] .dont_touch false
+
 # Bat chen clock gating tu dong (ICG) de giam power va mux hoi tiep o thanh ghi
 set_db lp_insert_clock_gating true
 
