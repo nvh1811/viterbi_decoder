@@ -41,13 +41,13 @@ module viterbi_top (
         .output_done            (output_done)
     );
 
-    // 2. Khối đệm đầu vào tách khung 16-bit thành 8 cặp 2-bit
+    // 2. Khối đệm đầu vào chốt khung 16-bit và dịch trái 2-bit mỗi chu kỳ FORWARD
     in_buf u_in_buf (
         .clk            (clk),
         .rstn           (rstn),
         .ctrl_load_flag (in_buf_load_flag),
         .input_data     (input_data),
-        .ctrl_fwd_cnt   (fwd_cnt),
+        .ctrl_shift_en  (met_upd_en),
         .met_upd_rx     (in_buf_rx)
     );
 

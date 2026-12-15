@@ -4,8 +4,8 @@ module tb_in_buf;
     reg         clk;
     reg         rstn;
     reg         ctrl_load_flag;
+    reg         ctrl_shift_en;
     reg  [15:0] input_data;
-    reg  [2:0]  ctrl_fwd_cnt;
     wire [1:0]  met_upd_rx;
 
     integer   total_cnt;
@@ -18,8 +18,8 @@ module tb_in_buf;
         .clk            (clk),
         .rstn           (rstn),
         .ctrl_load_flag (ctrl_load_flag),
+        .ctrl_shift_en  (ctrl_shift_en),
         .input_data     (input_data),
-        .ctrl_fwd_cnt   (ctrl_fwd_cnt),
         .met_upd_rx     (met_upd_rx)
     );
 
@@ -47,6 +47,7 @@ module tb_in_buf;
         begin
             @(negedge clk);
             ctrl_load_flag = 1'b1;
+            ctrl_shift_en  = 1'b0;
             input_data     = frame_val;
             @(posedge clk);
             #1;
@@ -62,49 +63,69 @@ module tb_in_buf;
                 pass_cnt = pass_cnt + 1;
             end
 
+            // Dich trai 2-bit qua 8 chu ky FORWARD
             for (i = 0; i < 8; i = i + 1) begin
-                ctrl_fwd_cnt = i[2:0];
-                exp_pair     = frame_val[15 - 2*i -: 2];
+                exp_pair = frame_val[15 - 2*i -: 2];
                 check_rx(exp_pair, "TC-01: Tach cap bit dung thu tu tu trai sang phai");
+                @(negedge clk);
+                ctrl_shift_en = 1'b1;
                 @(posedge clk);
             end
+            @(negedge clk);
+            ctrl_shift_en = 1'b0;
         end
     endtask
 
     initial begin
         $timeformat(-9, 2, " ns", 0);
         $display("=== BAT DAU MO PHONG: tb_in_buf (VT-021 | TC-01 & TC-13) ===");
-        $display("[INFO] Chu ky dong ho: 10.0 ns | Kiem tra reset, giu trang thai va tach khung 16-bit");
+        $display("[INFO] Chu ky dong ho: 10.0 ns | Kiem tra reset, giu trang thai, uu tien va dich khung 16-bit");
         total_cnt      = 0;
         pass_cnt       = 0;
         err_cnt        = 0;
         rstn           = 1'b0;
         ctrl_load_flag = 1'b0;
+        ctrl_shift_en  = 1'b0;
         input_data     = 16'h0000;
-        ctrl_fwd_cnt   = 3'd0;
 
-        // 1. TC-13: Uu tien reset bat dong bo > ctrl_load_flag
+        // 1. TC-13: Uu tien reset bat dong bo > ctrl_load_flag & ctrl_shift_en
         @(negedge clk);
         ctrl_load_flag = 1'b1;
+        ctrl_shift_en  = 1'b1;
         input_data     = 16'hABCD;
         @(posedge clk);
-        check_rx(2'b00, "TC-13: Uu tien rstn=0 bo qua ctrl_load_flag=1");
+        check_rx(2'b00, "TC-13: Uu tien rstn=0 bo qua ctrl_load_flag=1 va ctrl_shift_en=1");
 
-        // 2. TC-13: Nha reset, giu nguyen gia tri khi ctrl_load_flag=0
+        // 2. TC-13: Nha reset, giu nguyen gia tri khi ctrl_load_flag=0 va ctrl_shift_en=0
         @(negedge clk);
         rstn           = 1'b1;
         ctrl_load_flag = 1'b0;
+        ctrl_shift_en  = 1'b0;
         @(posedge clk);
-        check_rx(2'b00, "TC-13: Giu nguyen frm_reg=0 khi ctrl_load_flag=0");
+        check_rx(2'b00, "TC-13: Giu nguyen frm_reg=0 khi ctrl_load_flag=0 va ctrl_shift_en=0");
 
-        // 3. TC-01: Lan luot nap 0xA55A va 0xF00F, quet ctrl_fwd_cnt 0..7
+        // 3. TC-01: Lan luot nap 0xA55A va 0xF00F, dich 8 chu ky
         run_frame_sweep(16'hA55A); // Tao chuoi: 10, 10, 01, 01, 01, 01, 10, 10
         run_frame_sweep(16'hF00F); // Tao chuoi: 11, 11, 00, 00, 00, 00, 11, 11
 
-        // 4. Reset bat dong bo giua chung
+        // 4. Uu tien ctrl_load_flag > ctrl_shift_en va giu nguyen khi shift=0
+        @(negedge clk);
+        ctrl_load_flag = 1'b1;
+        ctrl_shift_en  = 1'b1;
+        input_data     = 16'hC300;
+        @(posedge clk);
+        check_rx(2'b11, "TC-13: Uu tien ctrl_load_flag=1 > ctrl_shift_en=1 nap dung khung 0xC300");
+
+        @(negedge clk);
+        ctrl_load_flag = 1'b0;
+        ctrl_shift_en  = 1'b0;
+        @(posedge clk);
+        check_rx(2'b11, "TC-13: Giu nguyen frm_reg=0xC300 khi ctrl_load_flag=0 va ctrl_shift_en=0");
+
+        // 5. Reset bat dong bo giua chung
         #2;
-        rstn = 1'b0;
-        ctrl_fwd_cnt = 3'd0;
+        rstn          = 1'b0;
+        ctrl_shift_en = 1'b0;
         check_rx(2'b00, "TC-13: Reset bat dong bo xoa frm_reg giua chung");
 
         $display("------------------------------------------------------------");

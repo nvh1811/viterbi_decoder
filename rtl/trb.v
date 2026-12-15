@@ -24,10 +24,13 @@ module trb (
     reg [1:0] tb_st;                    // state đang xét trong quá trình truy vết
     reg [7:0] work_reg;                 // thanh ghi gom dần 8 bit giải mã
 
-    // Tìm PM nhỏ nhất; nếu bằng nhau ưu tiên theo thứ tự 00 -> 01 -> 10 -> 11
-    assign min_st =     (pm00 <= pm01 && pm00 <= pm10 && pm00 <= pm11) ? 2'b00 :
-                        (pm01 <= pm10 && pm01 <= pm11)                 ? 2'b01 :
-                        (pm10 <= pm11)                                 ? 2'b10 : 2'b11;
+    // Tìm PM nhỏ nhất bằng cây so sánh 2 tầng; hòa ưu tiên 00 -> 01 -> 10 -> 11
+    wire       sel_01 = (pm00 <= pm01);
+    wire [4:0] min_01 = sel_01 ? pm00 : pm01;
+    wire       sel_23 = (pm10 <= pm11);
+    wire [4:0] min_23 = sel_23 ? pm10 : pm11;
+    wire       sel_hi = (min_01 <= min_23);
+    assign min_st     = sel_hi ? {1'b0, ~sel_01} : {1'b1, ~sel_23};
 
     // Chọn bit quyết định tương ứng với tb_st và tính state trước đó
     assign dec =        (tb_st == 2'b00) ? sur_mem_word[0] :
