@@ -1,0 +1,312 @@
+# =====================================================================
+# HUONG DAN CHAY SYNTHESIS & HIERARCHICAL MACRO LAYOUT (SKY130)
+# Cadence Genus + Cadence Innovus Common UI 23.x
+# Quy trinh Bottom-Up: 5 Hard Macro (ctrl, in_buf, met_upd, sur_mem, trb)
+#                      -> Ghep muc Top (viterbi_top)
+# =====================================================================
+#
+# LUU Y HUONG KIM LOAI SKY130 (trong lef/sky130_scl_9T.tlef):
+#   met1 : HORIZONTAL (Ngang)
+#   met2 : VERTICAL   (Doc)
+#   met3 : HORIZONTAL (Ngang)
+#   met4 : VERTICAL   (Doc)
+#   met5 : HORIZONTAL (Ngang)
+#
+# QUY UOC PHAN TANG KIM LOAI GIUA MACRO CON VA MUC TOP:
+#   - Ben trong 5 macro con:
+#       + Di day tin hieu toi da den met3 (chua met4-met5 cho muc Top)
+#       + Power Ring: Top/Bottom = met3 (Ngang), Left/Right = met4 (Doc)
+#       + Power Stripe: met4 (Doc)
+#       + Pin I/O: met2 (canh Top/Bottom) hoac met3 (canh Left/Right)
+#   - O muc Top (viterbi_top):
+#       + Power Ring: Top/Bottom = met5 (Ngang), Left/Right = met4 (Doc)
+#       + Power Stripe: met5 (Ngang) cat ngang qua 5 macro de tha via4 xuong met4
+#       + Di day tin hieu: dung full met1..met5
+# =====================================================================
+
+
+#######################################################################
+# BUOC 0: CHUAN BI TREN MAY LINUX (CHUYEN LINE ENDING NEUTRAL)
+#######################################################################
+# Dung tai thu muc goc Viterbi_decoder/:
+dos2unix syn/constraints/*.sdc syn/scripts/*.tcl
+dos2unix layout/blocks/*/scripts/mmmc.view layout/top/scripts/viterbi_top_mmmc.view
+
+
+#######################################################################
+# PHA 1: TONG HOP & LAYOUT 5 KHOI CON THANH 5 HARD MACRO
+#######################################################################
+
+# --- 1.1. TONG HOP RIENG 5 KHOI CON BANG GENUS ---
+cd syn
+genus -f scripts/genus_blocks.tcl
+# (Neu muon chay lai rieng 1 khoi, vi du met_upd:
+#    BLOCK=met_upd genus -f scripts/genus_blocks.tcl)
+#
+# Kiem tra bao cao trong syn/blocks/<BLK>/reports/ (timing_report.txt, area_report.txt)
+# Dam bao Slack >= 0 cho ca 5 khoi truoc khi sang Innovus.
+
+
+# --- 1.2. LAYOUT TUNG KHOI CON BANG INNOVUS ---
+# Thuc hien lan luot cho tung <BLK> trong: ctrl, in_buf, met_upd, sur_mem, trb
+# (Thay <BLK> bang ten khoi tuong ung khi copy lenh)
+
+cd ../layout/blocks/<BLK>
+innovus
+
+# 1.2.1. GUI: File -> Import Design
+#   - Verilog Netlist : ../../../syn/blocks/<BLK>/outputs/<BLK>_netlist.v
+#   - Top Cell        : Auto Assign (hoac nhap dung ten <BLK>)
+#   - LEF Files (BAT BUOC DUNG THU TU, .tlef dau tien):
+#       1) ../../../lef/sky130_scl_9T.tlef
+#       2) ../../../lef/sky130_scl_9T.lef
+#       3) ../../../lef/sky130_scl_9T_phyCells.lef
+#   - Power/Ground Nets: Power = VDD, Ground = VSS
+#   - MMMC Analysis Configuration: scripts/mmmc.view
+
+# 1.2.2. GUI: Floorplan -> Specify Floorplan
+#   - Core Utilization : 0.75 - 0.80 (cao hon ban flat de macro nho gon)
+#   - Aspect Ratio     : 1.0 (hinh vuong)
+#   - Core to IO Boundary (Top/Bottom/Left/Right): 4 - 5 um (vua du cho Power Ring)
+
+# 1.2.3. (KHUYEN DUNG) Sap xep vi tri chan Pin bang GUI: Edit -> Pin Editor
+#   Dat Pin tren met2 (canh Top/Bottom) hoac met3 (canh Left/Right) theo huong ghep Top:
+#   - ctrl    : clk/rstn/viterbi_enable/output_done (Left) | in_buf_load_flag/met_upd_en/met_upd_init_flag (Top) | fwd_cnt/sur_mem_we/tb_cnt/trb_* (Right)
+#   - in_buf  : input_data/clk/rstn (Left) | ctrl_load_flag/ctrl_shift_en (Bottom) | met_upd_rx (Right)
+#   - met_upd : in_buf_rx/ctrl_init_flag/ctrl_en (Left) | sur_mem_dec (Bottom) | trb_pm (Right)
+#   - sur_mem : ctrl_we/ctrl_fwd_cnt/ctrl_tb_cnt (Left) | met_upd_dec (Top) | trb_word (Bottom)
+#   - trb     : sur_mem_word/ctrl_* (Top/Left) | met_upd_pm (Top) | output_data (Right)
+
+# 1.2.4. Power Planning cho Macro con:
+#   - GUI: Power -> Power Planning -> Add Ring
+#       + Net: VDD VSS
+#       + Top/Bottom Layer: met3 (H) | Left/Right Layer: met4 (V)
+#       + Width: ~0.8 - 1.0 um, Spacing: ~0.5 - 0.8 um (vua khit le 4-5 um)
+#   - GUI: Power -> Power Planning -> Add Stripe
+#       + Net: VDD VSS | Layer: met4 (Vertical) | Width: ~0.8 um
+
+connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
+connect_global_net VDD -type tie_hi -all
+connect_global_net VSS -type pg_pin -pin_base_name VSS -inst_base_name *
+connect_global_net VSS -type tie_lo -all
+
+#   - GUI: Route -> Special Route
+#       + Nets: VDD VSS
+#       + Chi tich "Follow Pins"
+#       + Via Generation -> "Stripe" (hoac "Ring" neu khoi qua nho khong co stripe) -> OK
+
+write_db outputs/floorplanning
+
+# 1.2.5. GIOI HAN TANG DI DAY TOI DA DEN met3 (DE CHUA met4-met5 CHO TOP):
+set_db design_top_routing_layer met3
+
+# 1.2.6. Placement & CTS:
+place_opt_design
+write_db outputs/placeOpt
+
+set_db cts_buffer_cells   {CLKBUFX4 CLKBUFX8}
+set_db cts_inverter_cells {CLKINVX4 CLKINVX8}
+create_clock_tree_spec
+clock_opt_design
+write_db outputs/postCTSOpt
+
+# 1.2.7. Routing & RC Extraction:
+#   - GUI: Route -> NanoRoute -> Route
+#       + Tich "Timing Driven" va "SI Driven" -> OK
+#   - GUI: Timing -> Extract RC -> OK
+#   (Hoac chay lenh Tcl: route_design; extract_rc)
+
+# 1.2.8. Post-Route Timing, Filler & Verification:
+set_db timing_analysis_type ocv
+time_design -post_route
+time_design -post_route -hold
+check_drc
+check_connectivity
+
+#   - GUI: Place -> Physical Cell -> Add Filler
+#       + Cell list: FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1
+check_drc
+check_connectivity
+# (Neu con loi DRC sau Add Filler:
+#   set_db route_detail_end_iteration 19
+#   route_design
+#   check_drc
+#   check_connectivity
+#   extract_rc
+#   time_design -post_route
+#   time_design -post_route -hold)
+
+# 1.2.9. Xuat bao cao & DB cua khoi con:
+report_power  > reports/report_power.rpt
+report_area   > reports/report_area.rpt
+report_gates  > reports/report_gates.rpt
+report_timing > reports/report_timing.rpt
+write_db outputs/postRouteOpt
+# (Nho chup anh layout khoi con -> reports/layout_<BLK>.png de dua vao bao cao!)
+
+# 1.2.10. XUAT 4 FILE HARD MACRO VAO ../../macros/ (THAY <BLK> BANG TEN KHOI):
+#   (a) Abstract LEF (gom kich thuoc, pin tin hieu, pin nguon VDD/VSS met3-met4, OBS):
+write_lef_abstract ../../macros/lef/<BLK>.lef -stripe_pins -PGPinLayers {met3 met4}
+
+#   (b) Timing Model (.lib) cho 2 corner wc (ss) va bc (ff):
+write_timing_model -view wc ../../macros/lib/<BLK>_ss.lib
+write_timing_model -view bc ../../macros/lib/<BLK>_ff.lib
+
+#   (c) GDS vat ly chi tiet cua khoi con:
+#       GUI: File -> Save -> GDS/OASIS -> ../../macros/gds/<BLK>.gds -> OK
+#       (Hoac lenh: write_stream ../../macros/gds/<BLK>.gds)
+
+exit
+
+# >>> Kiem tra sau khi xong ca 5 khoi:
+#   layout/macros/lef/ phai co du 5 file : ctrl.lef, in_buf.lef, met_upd.lef, sur_mem.lef, trb.lef
+#   layout/macros/lib/ phai co du 10 file: *_ss.lib va *_ff.lib cho ca 5 khoi
+#   layout/macros/gds/ phai co du 5 file : ctrl.gds, in_buf.gds, met_upd.gds, sur_mem.gds, trb.gds
+
+
+#######################################################################
+# PHA 2: GHEP 5 HARD MACRO O MUC TOP (viterbi_top)
+#######################################################################
+
+# --- 2.1. TAO NETLIST MUC TOP GIU NGUYEN 5 MACRO BANG GENUS ---
+cd ../../../syn
+genus -f scripts/genus_top.tcl
+# Kiem tra syn/top/reports/timing_report.txt de xem timing tong the giua 5 macro!
+# (Luu y: neu vi ly do nao do Genus bao loi doc .lib macro, van co the dung thang
+#  rtl/viterbi_top.v lam netlist trong Innovus vi viterbi_top khong co glue logic.)
+
+
+# --- 2.2. LAYOUT GHEP 5 MACRO TAI layout/top/ BANG INNOVUS ---
+cd ../layout/top
+innovus
+
+# 2.2.1. GUI: File -> Import Design
+#   - Verilog Netlist : ../../syn/top/outputs/viterbi_top_netlist.v
+#   - Top Cell        : viterbi_top
+#   - LEF Files (BAT BUOC DUNG THU TU: .tlef dau tien, sau do Sky130, roi 5 macro):
+#       1) ../../lef/sky130_scl_9T.tlef
+#       2) ../../lef/sky130_scl_9T.lef
+#       3) ../../lef/sky130_scl_9T_phyCells.lef
+#       4) ../macros/lef/ctrl.lef
+#       5) ../macros/lef/in_buf.lef
+#       6) ../macros/lef/met_upd.lef
+#       7) ../macros/lef/sur_mem.lef
+#       8) ../macros/lef/trb.lef
+#   - Power/Ground Nets: Power = VDD, Ground = VSS
+#   - MMMC Analysis Configuration: scripts/viterbi_top_mmmc.view
+
+# 2.2.2. GUI: Floorplan -> Specify Floorplan
+#   - Chon kich thuoc Core du lon de chua 5 macro + kenh di day 8-12 um giua cac macro
+#     (hoac dung Core Utilization ~0.55 - 0.65 roi keo chinh kich thuoc Core cho gon)
+#   - Core to IO Boundary (Top/Bottom/Left/Right): 10 - 15 um de dat Power Ring muc Top
+
+# 2.2.3. Macro Placement (Chuyen sang che do Floorplan View tren GUI de keo/xoay 5 macro):
+#   Bo tri de xuat theo dung luong du lieu (giam toi da chieu dai day critical path):
+#
+#       +----------------------------------------------------+
+#       |                    viterbi_top                     |
+#       |  +------------+              +------------------+  |
+#       |  |  u_in_buf  |---(rx)------>|    u_met_upd     |  |
+#       |  +------------+              +--------+---------+  |
+#       |         ^                             | (dec)      |
+#       |         |                             v            |
+#       |  +------+-----+              +------------------+  |
+#       |  |   u_ctrl   |------------->|    u_sur_mem     |  |
+#       |  +------------+              +--------+---------+  |
+#       |                                       | (word)     |
+#       |                                       v            |
+#       |                              +------------------+  |
+#       |                              |      u_trb       |  |
+#       |                              +------------------+  |
+#       +----------------------------------------------------+
+#
+#   Sau khi xep xong vi tri dep -> chon 5 macro, set status thanh FIXED de tool khong dich chuyen:
+set_db [get_db insts -if {.base_cell.class == block}] .place_status fixed
+
+#   Them Halo (khoang dem chong tac nghen day) quanh 5 macro (5 um moi canh):
+create_place_halo -all_blocks -halo_deltas {5 5 5 5}
+
+#   (Tuy chon) Dung Edit -> Pin Editor dat chan I/O cua viterbi_top:
+#     - clk, rstn, viterbi_enable, input_data[*] o canh Left (gan u_in_buf & u_ctrl)
+#     - output_data[*], output_done o canh Right (gan u_trb & u_ctrl)
+
+# 2.2.4. Power Planning muc Top (dung met4/met5):
+#   - GUI: Power -> Power Planning -> Add Ring
+#       + Net: VDD VSS
+#       + Top/Bottom Layer: met5 (H) | Left/Right Layer: met4 (V)
+#       + Width: ~1.5 - 2.0 um, Spacing: ~1.0 um
+#   - GUI: Power -> Power Planning -> Add Stripe
+#       + Net: VDD VSS
+#       + Layer: met5 (Horizontal) chay ngang qua ca 5 macro (se tu tha via4 xuong met4 cua macro!)
+
+connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
+connect_global_net VDD -type tie_hi -all
+connect_global_net VSS -type pg_pin -pin_base_name VSS -inst_base_name *
+connect_global_net VSS -type tie_lo -all
+
+#   - GUI: Route -> Special Route (QUAN TRONG!)
+#       + Nets: VDD VSS
+#       + Tich CHON CA HAI: "Block Pins" (noi nguon vao 5 macro) VA "Follow Pins" (cho std cell o Top)
+#       + Via Generation -> chon "Stripe" -> OK
+#   (Kiem tra truc quan tren GUI xem da co via4 noi tu stripe met5 xuong vong nguon met4 cua ca 5 macro chua!)
+
+write_db outputs/floorplanning
+
+# 2.2.5. Placement (cho cac buffer/std cell muc Top neu co) & CTS:
+set_db design_top_routing_layer met5
+place_opt_design
+write_db outputs/placeOpt
+
+set_db cts_buffer_cells   {CLKBUFX4 CLKBUFX8}
+set_db cts_inverter_cells {CLKINVX4 CLKINVX8}
+create_clock_tree_spec
+clock_opt_design
+write_db outputs/postCTSOpt
+
+# 2.2.6. Routing & RC Extraction muc Top:
+#   - GUI: Route -> NanoRoute -> Route (tich Timing Driven + SI Driven -> OK)
+#   - GUI: Timing -> Extract RC (viterbi_top) -> OK
+
+# 2.2.7. Post-Route Timing, Filler & Verification:
+set_db timing_analysis_type ocv
+time_design -post_route
+time_design -post_route -hold
+check_drc
+check_connectivity
+
+#   - GUI: Place -> Physical Cell -> Add Filler
+#       + Cell list: FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1
+check_drc
+check_connectivity
+
+# (Neu con loi DRC sau Add Filler:
+#   set_db route_detail_end_iteration 19
+#   route_design
+#   check_drc
+#   check_connectivity
+#   extract_rc
+#   time_design -post_route
+#   time_design -post_route -hold)
+
+# 2.2.8. Bao cao PPA muc Top & DB:
+report_power  > reports/report_power.rpt
+report_area   > reports/report_area.rpt
+report_gates  > reports/report_gates.rpt
+report_timing > reports/report_timing.rpt
+write_db outputs/postRouteOpt
+# (Chup anh layout muc Top hien ro 5 macro + day noi -> reports/layout_top.png!)
+
+# 2.2.9. XUAT GDS TONG CO MERGE 5 GDS MACRO CON:
+#   Cach 1 (Tcl - nhanh & chinh xac):
+write_stream outputs/viterbi_top_layout.gds -merge { \
+    ../macros/gds/ctrl.gds \
+    ../macros/gds/in_buf.gds \
+    ../macros/gds/met_upd.gds \
+    ../macros/gds/sur_mem.gds \
+    ../macros/gds/trb.gds \
+}
+#   Cach 2 (GUI): File -> Save -> GDS/OASIS
+#       + Output File: outputs/viterbi_top_layout.gds
+#       + Muc "Merge Files": them ca 5 file trong ../macros/gds/ -> OK
+
+exit
