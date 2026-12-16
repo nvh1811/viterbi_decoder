@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# =====================================================================
+# CHAY TU DONG LAYOUT HARD MACRO CHO CAC KHOI CON (CADENCE INNOVUS 23.x)
+# Cach dung (dung tai thu muc goc Viterbi_decoder/):
+#   bash layout/blocks/run_all.sh            -> chay 4 khoi con lai (ctrl, met_upd, sur_mem, trb)
+#   bash layout/blocks/run_all.sh all        -> chay ca 5 khoi (gom ca in_buf)
+#   bash layout/blocks/run_all.sh ctrl trb   -> chay rieng cac khoi chi dinh
+# =====================================================================
+
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
+if [ $# -eq 0 ]; then
+    BLOCKS=("ctrl" "met_upd" "sur_mem" "trb")
+elif [ "$1" = "all" ]; then
+    BLOCKS=("ctrl" "in_buf" "met_upd" "sur_mem" "trb")
+else
+    BLOCKS=("$@")
+fi
+
+# Chuyen line ending sang LF neu may co dos2unix
+if command -v dos2unix >/dev/null 2>&1; then
+    dos2unix -q "${ROOT_DIR}/layout/blocks/run_block_common.tcl" \
+                "${ROOT_DIR}/layout/blocks"/*/scripts/*.tcl \
+                "${ROOT_DIR}/layout/blocks"/*/scripts/mmmc.view 2>/dev/null || true
+fi
+
+for BLK in "${BLOCKS[@]}"; do
+    BLK_DIR="${ROOT_DIR}/layout/blocks/${BLK}"
+    if [ ! -d "${BLK_DIR}" ]; then
+        echo "[ERROR] Khong tim thay thu muc: ${BLK_DIR}"
+        continue
+    fi
+
+    echo "=================================================================="
+    echo ">>> DANG CHAY INNOVUS AUTO-LAYOUT CHO KHOI: ${BLK}"
+    echo "=================================================================="
+
+    (
+        cd "${BLK_DIR}" || exit 1
+        innovus -stylus -files scripts/run.tcl
+
+        # Don file rac tam cua Innovus sau khi chay xong
+        rm -rf collectGenusLibrary.log *.rpt *.rpt.old innovus.cmd* innovus.log* \
+               rc_model.bin streamOut.map timingReports reports/drc_check_1.rpt
+        rm -f ../../macros/lib/model.asrt*
+    )
+done
+
+echo ""
+echo "=================================================================="
+echo "  TONG KET KIEM TRA CAC KHOI MACRO DA CHAY"
+echo "=================================================================="
+printf "%-10s | %-12s | %-12s | %-14s | %-10s | %-10s\n" \
+       "BLOCK" "DRC_VIOLS" "SLACK(ns)" "MACRO_SIZE" "OBS_MET5" "FF_VOLT"
+echo "------------------------------------------------------------------"
+
+for BLK in ctrl in_buf met_upd sur_mem trb; do
+    RPT_DIR="${ROOT_DIR}/layout/blocks/${BLK}/reports"
+    LEF_FILE="${ROOT_DIR}/layout/macros/lef/${BLK}.lef"
+    FF_LIB="${ROOT_DIR}/layout/macros/lib/${BLK}_ff.lib"
+
+    DRC="N/A"
+    if [ -f "${RPT_DIR}/report_drc.rpt" ]; then
+        DRC=$(grep -m1 "Verification Complete" "${RPT_DIR}/report_drc.rpt" | awk -F':' '{print $2}' | xargs)
+    fi
+
+    SLK="N/A"
+    if [ -f "${RPT_DIR}/report_timing.rpt" ]; then
+        SLK=$(grep -m1 "Slack:=" "${RPT_DIR}/report_timing.rpt" | awk '{print $2}')
+    fi
+
+    SZ="N/A"
+    MET5="N/A"
+    if [ -f "${LEF_FILE}" ]; then
+        SZ=$(grep -m1 "SIZE " "${LEF_FILE}" | awk '{printf "%.1fx%.1f", $2, $4}')
+        if grep -q "LAYER met5" "${LEF_FILE}"; then
+            MET5="BLOCKED!"
+        else
+            MET5="OK(free)"
+        fi
+    fi
+
+    FFV="N/A"
+    if [ -f "${FF_LIB}" ]; then
+        FFV=$(grep -m1 "nom_voltage" "${FF_LIB}" | awk '{print $3}' | tr -d ';')
+    fi
+
+    printf "%-10s | %-12s | %-12s | %-14s | %-10s | %-10s\n" \
+           "${BLK}" "${DRC}" "${SLK}" "${SZ}" "${MET5}" "${FFV}"
+done
+echo "=================================================================="
