@@ -65,25 +65,44 @@ innovus
 #   - MMMC Analysis Configuration: scripts/mmmc.view
 
 # 1.2.2. GUI: Floorplan -> Specify Floorplan
-#   - Core Utilization : 0.75 - 0.80 (cao hon ban flat de macro nho gon)
-#   - Aspect Ratio     : 1.0 (hinh vuong)
-#   - Core to IO Boundary (Top/Bottom/Left/Right): 4 - 5 um (vua du cho Power Ring)
+#   - Core Utilization : 0.85 (ctrl, in_buf) | 0.80 - 0.82 (met_upd, sur_mem, trb)
+#   - Aspect Ratio     : 1.2 (in_buf) | 1.0 (ctrl, met_upd, sur_mem, trb)
+#   - Core to IO Boundary (Top/Bottom/Left/Right): 3.0 um (gon dien tich macro)
 
-# 1.2.3. (KHUYEN DUNG) Sap xep vi tri chan Pin bang GUI: Edit -> Pin Editor
-#   Dat Pin tren met2 (canh Top/Bottom) hoac met3 (canh Left/Right) theo huong ghep Top:
-#   - ctrl    : clk/rstn/viterbi_enable/output_done (Left) | in_buf_load_flag/met_upd_en/met_upd_init_flag (Top) | fwd_cnt/sur_mem_we/tb_cnt/trb_* (Right)
-#   - in_buf  : input_data/clk/rstn (Left) | ctrl_load_flag/ctrl_shift_en (Bottom) | met_upd_rx (Right)
-#   - met_upd : in_buf_rx/ctrl_init_flag/ctrl_en (Left) | sur_mem_dec (Bottom) | trb_pm (Right)
-#   - sur_mem : ctrl_we/ctrl_fwd_cnt/ctrl_tb_cnt (Left) | met_upd_dec (Top) | trb_word (Bottom)
-#   - trb     : sur_mem_word/ctrl_* (Top/Left) | met_upd_pm (Top) | output_data (Right)
+# 1.2.3. Dat Pin bang lenh Tcl (TRANG BI SAN LUAT SKY130 DE 0 LOI MinWid/MetSpc):
+#   Luat Sky130 (.tlef): met2 (MINWIDTH=0.14, PITCH=0.46) | met3 (MINWIDTH=0.30, PITCH=0.69, AREA=0.24)
+#   (Neu canh met3 nao nhieu pin cham vong nguon Top/Bottom thi ha -spacing 1.38 -> 1.0)
+#
+#   [ctrl]:
+#     edit_pin -pin {clk rstn viterbi_enable output_done} -side LEFT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {in_buf_load_flag met_upd_init_flag met_upd_en} -side TOP -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {sur_mem_we in_buf_sur_mem_fwd_cnt* sur_mem_trb_tb_cnt* trb_sel_flag trb_tb_en trb_out_flag} -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#   [in_buf]:
+#     edit_pin -pin {input_data* clk rstn}         -side LEFT   -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.00 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {met_upd_rx*}                  -side RIGHT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {ctrl_load_flag ctrl_shift_en} -side BOTTOM -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
+#   [met_upd]:
+#     edit_pin -pin {clk rstn ctrl_init_flag ctrl_en in_buf_rx*} -side LEFT   -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {sur_mem_dec*}                               -side BOTTOM -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {trb_pm*}                                    -side RIGHT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#   [sur_mem]:
+#     edit_pin -pin {clk rstn ctrl_we ctrl_fwd_cnt* ctrl_tb_cnt*} -side LEFT   -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {met_upd_dec*}                                -side TOP    -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {trb_word*}                                   -side BOTTOM -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
+#   [trb]:
+#     edit_pin -pin {clk rstn ctrl_sel_flag ctrl_tb_en ctrl_out_flag ctrl_tb_cnt*} -side LEFT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {sur_mem_word* met_upd_pm*}                                    -side TOP   -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {output_data*}                                                 -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
 
 # 1.2.4. Power Planning cho Macro con:
 #   - GUI: Power -> Power Planning -> Add Ring
 #       + Net: VDD VSS
 #       + Top/Bottom Layer: met3 (H) | Left/Right Layer: met4 (V)
-#       + Width: ~0.8 - 1.0 um, Spacing: ~0.5 - 0.8 um (vua khit le 4-5 um)
+#       + Width: 0.6 um, Spacing: 0.4 um
+#       + Bo tich "Center in channel" -> go tay Offset: 0.5 um cho ca 4 canh -> OK
 #   - GUI: Power -> Power Planning -> Add Stripe
-#       + Net: VDD VSS | Layer: met4 (Vertical) | Width: ~0.8 um
+#       + Net: VDD VSS | Layer: met4 (Vertical) | Width: 0.6 um | Spacing: 0.4 um
+#       + Number of sets: 1 (ctrl, in_buf) | 2 (met_upd, sur_mem, trb)
 
 connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
 connect_global_net VDD -type tie_hi -all
@@ -134,7 +153,7 @@ check_connectivity
 #   check_connectivity
 #   extract_rc
 #   time_design -post_route
-#   time_design -post_route -hold)
+#   time_design -post_route -hold
 
 # 1.2.9. Xuat bao cao & DB cua khoi con:
 report_power  > reports/report_power.rpt
@@ -142,13 +161,18 @@ report_area   > reports/report_area.rpt
 report_gates  > reports/report_gates.rpt
 report_timing > reports/report_timing.rpt
 write_db outputs/postRouteOpt
-# (Nho chup anh layout khoi con -> reports/layout_<BLK>.png de dua vao bao cao!)
+
+gui_fit
+gui_dump_picture reports/layout_<BLK>.png -format png
 
 # 1.2.10. XUAT 4 FILE HARD MACRO VAO ../../macros/ (THAY <BLK> BANG TEN KHOI):
-#   (a) Abstract LEF (gom kich thuoc, pin tin hieu, pin nguon VDD/VSS met3-met4, OBS):
-write_lef_abstract ../../macros/lef/<BLK>.lef -stripe_pins -PGPinLayers {met3 met4}
+#   (a) Abstract LEF (gom kich thuoc, pin tin hieu, pin nguon VDD/VSS met3-met4,
+#       chi chan OBS den met4 de chua trong met5 cho Power Stripe & routing muc Top):
+write_lef_abstract ../../macros/lef/<BLK>.lef -stripe_pins -pg_pin_layers {met3 met4} -top_layer met4
 
 #   (b) Timing Model (.lib) cho 2 corner wc (ss) va bc (ff):
+#       (Kich hoat ca wc va bc cho ca setup & hold de tranh loi TAMODEL-314)
+set_analysis_view -setup {wc bc} -hold {wc bc}
 write_timing_model -view wc ../../macros/lib/<BLK>_ss.lib
 write_timing_model -view bc ../../macros/lib/<BLK>_ff.lib
 
@@ -158,10 +182,16 @@ write_timing_model -view bc ../../macros/lib/<BLK>_ff.lib
 
 exit
 
+# Don file rac tam cua Innovus & file phu model.asrt* sau khi thoat:
+rm -rf collectGenusLibrary.log *.rpt *.rpt.old innovus.cmd* innovus.log* rc_model.bin streamOut.map timingReports
+rm -f ../../macros/lib/model.asrt*
+
 # >>> Kiem tra sau khi xong ca 5 khoi:
-#   layout/macros/lef/ phai co du 5 file : ctrl.lef, in_buf.lef, met_upd.lef, sur_mem.lef, trb.lef
-#   layout/macros/lib/ phai co du 10 file: *_ss.lib va *_ff.lib cho ca 5 khoi
-#   layout/macros/gds/ phai co du 5 file : ctrl.gds, in_buf.gds, met_upd.gds, sur_mem.gds, trb.gds
+#   1) layout/macros/lef/ phai co du 5 file : ctrl.lef, in_buf.lef, met_upd.lef, sur_mem.lef, trb.lef
+#      (kiem tra khong bi chan met5: grep "LAYER met5" layout/macros/lef/*.lef -> phai trong!)
+#   2) layout/macros/lib/ phai co du 10 file: *_ss.lib va *_ff.lib cho ca 5 khoi
+#      (kiem tra dung corner: grep nom_voltage layout/macros/lib/*_ff.lib -> tat ca phai la 1.9800!)
+#   3) layout/macros/gds/ phai co du 5 file : ctrl.gds, in_buf.gds, met_upd.gds, sur_mem.gds, trb.gds
 
 
 #######################################################################
@@ -226,18 +256,19 @@ set_db [get_db insts -if {.base_cell.class == block}] .place_status fixed
 #   Them Halo (khoang dem chong tac nghen day) quanh 5 macro (5 um moi canh):
 create_place_halo -all_blocks -halo_deltas {5 5 5 5}
 
-#   (Tuy chon) Dung Edit -> Pin Editor dat chan I/O cua viterbi_top:
-#     - clk, rstn, viterbi_enable, input_data[*] o canh Left (gan u_in_buf & u_ctrl)
-#     - output_data[*], output_done o canh Right (gan u_trb & u_ctrl)
+#   Dat chan I/O cua viterbi_top dung luat met3 Sky130 (width=0.32, depth=0.80):
+edit_pin -pin {clk rstn viterbi_enable input_data*} -side LEFT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+edit_pin -pin {output_data* output_done}            -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
 
-# 2.2.4. Power Planning muc Top (dung met4/met5):
+# 2.2.4. Power Planning muc Top (LUU Y LUAT met5 SKY130: MINWIDTH >= 1.6, SPACING >= 1.6!):
 #   - GUI: Power -> Power Planning -> Add Ring
 #       + Net: VDD VSS
 #       + Top/Bottom Layer: met5 (H) | Left/Right Layer: met4 (V)
-#       + Width: ~1.5 - 2.0 um, Spacing: ~1.0 um
+#       + Width: 1.8 um, Spacing: 1.8 um, Offset: 2.0 um (bo tich Center in channel -> go tay 2.0)
 #   - GUI: Power -> Power Planning -> Add Stripe
 #       + Net: VDD VSS
-#       + Layer: met5 (Horizontal) chay ngang qua ca 5 macro (se tu tha via4 xuong met4 cua macro!)
+#       + Layer: met5 (Horizontal) | Width: 1.8 um | Spacing: 1.8 um
+#       + Chay ngang qua ca 5 macro (se tu tha via4 xuong vong/stripe met4 cua 5 macro!)
 
 connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
 connect_global_net VDD -type tie_hi -all
@@ -294,7 +325,8 @@ report_area   > reports/report_area.rpt
 report_gates  > reports/report_gates.rpt
 report_timing > reports/report_timing.rpt
 write_db outputs/postRouteOpt
-# (Chup anh layout muc Top hien ro 5 macro + day noi -> reports/layout_top.png!)
+gui_fit
+gui_dump_picture reports/layout_top.png -format png
 
 # 2.2.9. XUAT GDS TONG CO MERGE 5 GDS MACRO CON:
 #   Cach 1 (Tcl - nhanh & chinh xac):
