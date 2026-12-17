@@ -15,8 +15,8 @@
       {name: 'fwd_cnt[2:0]',     wave: '2.....=.=.=.=.=.=.=.........................',
         data: ['0', '1', '2', '3', '4', '5', '6', '7']},
 
-      {name: 'in_buf_rx[1:0]',   wave: '2...=.=.=.=.=.=.=.=.........................',
-        data: ['00', 'R0', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']},
+      {name: 'in_buf_rx[1:0]',   wave: '2...=.=.=.=.=.=.=.=.2.......................',
+        data: ['00', 'R0', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', '00']},
 
       {name: 'tb_cnt[2:0]',      wave: '2.....................=.=.=.=.=.=.=.=.......',
         data: ['0', '7', '6', '5', '4', '3', '2', '1', '0']},
@@ -65,7 +65,7 @@
     text: [
       'tspan',
       ['tspan', {x: '50%', dy: '-2.4em', 'text-anchor': 'middle'},
-        'Rk: cặp nhận bước k+1; R0=input_data[15:14], R7=input_data[1:0].'],
+        'Rk: cặp nhận bước k+1 (R0=input_data[15:14], R7=input_data[1:0]); sau E8 frm_reg dịch hết nên in_buf_rx=00.'],
       ['tspan', {x: '50%', dy: '1em', 'text-anchor': 'middle'},
         'S8: trạng thái cuối; S7…S1: trạng thái khi truy vết; S0=00: trạng thái đầu.'],
       ['tspan', {x: '50%', dy: '1em', 'text-anchor': 'middle'},
