@@ -112,14 +112,20 @@ switch -exact -- $BLK {
     }
 }
 
-# 5. Power Ring (met3 H / met4 V, 0.6/0.3/0.5 vua khit le 3.0 um)
+# 5. Global Nets (phai khai bao TRUOC khi ve Power Ring/Stripe)
+connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
+connect_global_net VDD -type tie_hi -all
+connect_global_net VSS -type pg_pin -pin_base_name VSS -inst_base_name *
+connect_global_net VSS -type tie_lo -all
+
+# 6. Power Ring (met3 H / met4 V, 0.6/0.3/0.5 vua khit le 3.0 um)
 add_rings -nets {VDD VSS} -type core_rings -follow core \
     -layer {top met3 bottom met3 left met4 right met4} \
     -width {top 0.6 bottom 0.6 left 0.6 right 0.6} \
     -spacing {top 0.3 bottom 0.3 left 0.3 right 0.3} \
     -offset {top 0.5 bottom 0.5 left 0.5 right 0.5}
 
-# 6. Power Stripes (met4 V, tu can giua theo chieu ngang core)
+# 7. Power Stripes (met4 V, width=1.2 >= 1.18 um de via4 M4M5_PR muc Top tha xuong sach 0 DRC)
 set_db add_stripes_ignore_block_check false
 set_db add_stripes_break_at none
 set_db add_stripes_spacing_type edge_to_edge
@@ -136,18 +142,18 @@ if {![catch {set cbox [join [get_db current_design .core_bbox]]}] && [llength $c
 }
 
 if {$N_STRIPES == 1} {
-    set s_off [format "%.2f" [expr {$cw * 0.50 - 0.8}]]
+    set s_off [format "%.2f" [expr {$cw * 0.50 - 1.5}]]
     add_stripes -nets {VDD VSS} -layer met4 -direction vertical \
-        -width 0.6 -spacing 0.4 -number_of_sets 1 \
+        -width 1.2 -spacing 0.6 -number_of_sets 1 \
         -start_from left -start_offset $s_off \
         -switch_layer_over_obs false -max_same_layer_jog_length 2 \
         -pad_core_ring_top_layer_limit met4 -pad_core_ring_bottom_layer_limit met1 \
         -block_ring_top_layer_limit met4 -block_ring_bottom_layer_limit met1 \
         -use_wire_group 0 -snap_wire_center_to_grid none
 } else {
-    set s_off [format "%.2f" [expr {$cw * 0.28}]]
+    set s_off [format "%.2f" [expr {$cw * 0.25}]]
     add_stripes -nets {VDD VSS} -layer met4 -direction vertical \
-        -width 0.6 -spacing 0.4 -number_of_sets 2 \
+        -width 1.2 -spacing 0.6 -number_of_sets 2 \
         -start_from left -start_offset $s_off -stop_offset $s_off \
         -switch_layer_over_obs false -max_same_layer_jog_length 2 \
         -pad_core_ring_top_layer_limit met4 -pad_core_ring_bottom_layer_limit met1 \
@@ -155,13 +161,8 @@ if {$N_STRIPES == 1} {
         -use_wire_group 0 -snap_wire_center_to_grid none
 }
 
-# 7. Global Nets & Special Route (Follow Pins -> Stripe, gioi han met1..met4)
-connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
-connect_global_net VDD -type tie_hi -all
-connect_global_net VSS -type pg_pin -pin_base_name VSS -inst_base_name *
-connect_global_net VSS -type tie_lo -all
-
-set_db route_special_via_connect_to_shape { stripe }
+# 8. Special Route (Follow Pins -> Stripe, gioi han met1..met4)
+set_db route_special_via_connect_to_shape { stripe ring }
 route_special -connect core_pin \
     -layer_change_range { met1(1) met4(4) } \
     -block_pin_target nearest_target \
@@ -197,7 +198,7 @@ route_design -global_detail
 
 # 11. Add Filler & Fix DRC (neu con)
 add_fillers -base_cells FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1 -prefix FILLER
-check_drc > reports/drc_check_1.rpt
+check_drc -out_file reports/drc_check_1.rpt
 
 # Chay them 1 vong route_design sua DRC neu co vi pham
 set drc_cnt [llength [get_db markers -if {.type == geometry}]]
@@ -214,8 +215,8 @@ set_db timing_analysis_type ocv
 time_design -post_route
 time_design -post_route -hold
 
-check_drc          > reports/report_drc.rpt
-check_connectivity > reports/report_connectivity.rpt
+check_drc          -out_file reports/report_drc.rpt
+check_connectivity -out_file reports/report_connectivity.rpt
 
 # 13. Xuat bao cao PPA, DB & Chup anh layout
 report_power  > reports/report_power.rpt

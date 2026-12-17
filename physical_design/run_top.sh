@@ -67,7 +67,7 @@ fi
 
 CONN="N/A"
 if [ -f "${RPT_DIR}/report_connectivity.rpt" ]; then
-    CONN=$(grep -m1 -E "Found no problems|Found [0-9]+ problem" "${RPT_DIR}/report_connectivity.rpt" | xargs)
+    CONN=$(grep -m1 -E "Found no problems|total info|Problem\(s\)" "${RPT_DIR}/report_connectivity.rpt" | xargs)
 fi
 
 SETUP_SLK="N/A"

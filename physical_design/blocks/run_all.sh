@@ -64,7 +64,11 @@ for BLK in ctrl in_buf met_upd sur_mem trb; do
 
     DRC="N/A"
     if [ -f "${RPT_DIR}/report_drc.rpt" ]; then
-        DRC=$(grep -m1 "Verification Complete" "${RPT_DIR}/report_drc.rpt" | awk -F':' '{print $2}' | xargs)
+        if grep -q "No DRC violations were found" "${RPT_DIR}/report_drc.rpt"; then
+            DRC="0 Viols"
+        else
+            DRC=$(grep -m1 -E "Total Violations|Verification Complete" "${RPT_DIR}/report_drc.rpt" | xargs)
+        fi
     fi
 
     SLK="N/A"

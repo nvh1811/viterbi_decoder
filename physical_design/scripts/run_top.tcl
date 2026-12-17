@@ -87,7 +87,14 @@ edit_pin -pin {output_data* output_done} \
     -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 \
     -spread_type CENTER -spacing 2.76 -fix_overlap 1 -fixed_pin
 
-# 6. Power Ring muc Top (met5 H / met4 V, width=1.8, spacing=1.8, offset=2.0)
+# 6. Khai bao Global Nets TRUOC khi ve Power Ring & Stripes
+#    (de add_stripes nhan dien PG pin VDD/VSS cua 5 Hard Macro va tu tha via4!)
+connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
+connect_global_net VDD -type tie_hi -all
+connect_global_net VSS -type pg_pin -pin_base_name VSS -inst_base_name *
+connect_global_net VSS -type tie_lo -all
+
+# 7. Power Ring muc Top (met5 H / met4 V, width=1.8, spacing=1.8, offset=2.0)
 #    Luat met5 Sky130: MINWIDTH >= 1.6, SPACING >= 1.6 -> 1.8/1.8 an toan 100%
 add_rings -nets {VDD VSS} -type core_rings -follow core \
     -layer {top met5 bottom met5 left met4 right met4} \
@@ -95,9 +102,9 @@ add_rings -nets {VDD VSS} -type core_rings -follow core \
     -spacing {top 1.8 bottom 1.8 left 1.8 right 1.8} \
     -offset {top 2.0 bottom 2.0 left 2.0 right 2.0}
 
-# 7. Power Stripes muc Top:
+# 8. Power Stripes muc Top:
 #    - 1 cap Stripe doc met4 chay giua kenh truc (dx = 66.2..69.4) noi toan bo follow-pin
-#    - 3 cap Stripe ngang met5 chay qua ca 5 macro (tha via4 xuong met4 cua 5 macro)
+#    - 3 cap Stripe ngang met5 chay qua ca 5 macro (tha via4 xuong stripe met4 1.2 um cua 5 macro)
 set_db add_stripes_ignore_block_check false
 set_db add_stripes_break_at none
 set_db add_stripes_spacing_type edge_to_edge
@@ -108,7 +115,7 @@ set_db add_stripes_allow_jog { padcore_ring block_ring }
 set_db add_stripes_skip_via_on_pin { standardcell }
 set_db add_stripes_skip_via_on_wire_shape { noshape }
 
-# 7a. 1 cap vertical met4 stripe giua kenh truc (tranh hoan toan 5 macro)
+# 8a. 1 cap vertical met4 stripe giua kenh truc (tranh hoan toan 5 macro)
 add_stripes -nets {VDD VSS} -layer met4 -direction vertical \
     -width 1.2 -spacing 0.8 -number_of_sets 1 \
     -start_from left -start_offset 66.2 \
@@ -117,7 +124,7 @@ add_stripes -nets {VDD VSS} -layer met4 -direction vertical \
     -block_ring_top_layer_limit met5 -block_ring_bottom_layer_limit met1 \
     -use_wire_group 0 -snap_wire_center_to_grid none
 
-# 7b. 3 cap horizontal met5 stripe cat ngang ca 5 macro (duoi, giua, tren)
+# 8b. 3 cap horizontal met5 stripe cat ngang ca 5 macro (duoi, giua, tren)
 set_db add_stripes_stacked_via_bottom_layer met4
 foreach y_off {26.0 92.0 134.0} {
     add_stripes -nets {VDD VSS} -layer met5 -direction horizontal \
@@ -129,12 +136,10 @@ foreach y_off {26.0 92.0 134.0} {
         -use_wire_group 0 -snap_wire_center_to_grid none
 }
 
-# 8. Global Nets & Special Route (noi CA block_pin cua 5 macro VA core_pin cho std cell)
-connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
-connect_global_net VDD -type tie_hi -all
-connect_global_net VSS -type pg_pin -pin_base_name VSS -inst_base_name *
-connect_global_net VSS -type tie_lo -all
+# Dam bao tha du via4 tai moi diem giao met5 <-> met4 (Ring, Spine va 5 Macro)
+update_power_vias -add_vias 1 -top_layer met5 -bottom_layer met4 -nets {VDD VSS}
 
+# Special Route noi core_pin (follow-pin cho std cell) va block_pin con sot
 set_db route_special_via_connect_to_shape { stripe ring }
 route_special -connect { block_pin core_pin } \
     -layer_change_range { met1(1) met5(5) } \
@@ -169,8 +174,10 @@ set_db route_with_si_driven true
 set_db route_detail_end_iteration 25
 route_design -global_detail
 
-# 12. Add Filler & tu dong sua DRC neu con vi pham
+# 12. Add Filler, cap nhat Global Nets cho buffer/filler moi & tu dong sua DRC
 add_fillers -base_cells FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1 -prefix FILLER
+connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
+connect_global_net VSS -type pg_pin -pin_base_name VSS -inst_base_name *
 check_drc -out_file reports/drc_check_1.rpt
 
 set drc_cnt [llength [get_db markers -if {.type == geometry}]]
