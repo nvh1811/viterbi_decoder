@@ -1,45 +1,44 @@
 # =============================================================================
 # Makefile cho BTL Viterbi Decoder — Nhóm 9 VLSI
-# Cấu trúc thư mục đầu ra gọn gàng, chuẩn công nghiệp (trong sim/run/):
-#   run/summary.txt        : Bảng tổng hợp PASS/FAIL toàn bộ testbench
-#   run/logs/{sim,cov,build}/ : Toàn bộ file log tách theo giai đoạn
-#   run/cov/{ucdb,reports,html,merged}/ : Dữ liệu & báo cáo Code Coverage
-#   run/work/{rtl_lib,rtl_cov_lib,tb_lib,tb_cov_lib}/ : Thư viện biên dịch tạm
+# Cấu trúc thư mục đầu ra chuẩn dự án:
+#   sim/summary.txt           : Bảng tổng hợp PASS/FAIL toàn bộ testbench
+#   sim/logs/{sim,cov,build}/ : Toàn bộ file log tách theo giai đoạn
+#   sim/work/{rtl_lib,rtl_cov_lib,tb_lib,tb_cov_lib}/ : Thư viện biên dịch tạm
+#   ../cov_store/             : Cơ sở dữ liệu coverage (.ucdb) & báo cáo text
+#   ../coverage_html/         : Báo cáo Code Coverage dạng HTML xuất từ UCDB
 #
 # Cách dùng:
 #   make                   : Chạy Top testbench (tb_viterbi_top)
 #   make gui               : Mở giao diện Waveform QuestaSim (mặc định TB=tb_viterbi_top)
 #   make unit TB=tb_in_buf : Chạy 1 unit testbench (hoặc: make tb_in_buf)
-#   make all_unit          : Chạy toàn bộ 7 unit testbench và cập nhật run/summary.txt
-#   make regress           : Chạy toàn bộ 8 testbench (7 unit + top) & xuất run/summary.txt
-#   make cov TB=tb_ctrl    : Đo code coverage cho 1 TB -> run/cov/reports & run/cov/html
-#   make cov_all           : Chạy coverage tất cả TB & gộp -> run/cov/merged/
-#   make cov_merge         : Gộp các file run/cov/ucdb/cov_*.ucdb -> run/cov/merged/
-#   make summary           : Tổng hợp lại run/summary.txt từ các log hiện có
-#   make clean             : Xóa sạch thư mục run/, work/, log và file tạm
+#   make all_unit          : Chạy toàn bộ 7 unit testbench và cập nhật sim/summary.txt
+#   make regress           : Chạy toàn bộ 8 testbench (7 unit + top) & xuất sim/summary.txt
+#   make cov TB=tb_ctrl    : Đo code coverage cho 1 TB -> ../cov_store/ & ../coverage_html/
+#   make cov_all           : Chạy coverage tất cả TB & gộp -> ../cov_store/ & ../coverage_html/
+#   make cov_merge         : Gộp các file ../cov_store/cov_*.ucdb -> ../coverage_html/
+#   make summary           : Tổng hợp lại sim/summary.txt từ các log hiện có
+#   make clean             : Xóa sạch logs/, work/, summary.txt, ../cov_store/, ../coverage_html/
 #   make help              : Hiển thị hướng dẫn chi tiết
 # =============================================================================
 
 SHELL       := /bin/bash
 .SHELLFLAGS := -o pipefail -c
 
-# Cấu trúc thư mục kết quả (tách riêng work / logs / cov / summary)
-RUN_DIR     := run
-LOG_DIR     := $(RUN_DIR)/logs
+# Cấu trúc thư mục kết quả (đồng bộ cây thư mục chuẩn dự án)
+LOG_DIR     := logs
 LOG_BUILD   := $(LOG_DIR)/build
 LOG_SIM     := $(LOG_DIR)/sim
 LOG_COV     := $(LOG_DIR)/cov
-COV_DIR     := $(RUN_DIR)/cov
-COV_UCDB    := $(COV_DIR)/ucdb
-COV_RPT_DIR := $(COV_DIR)/reports
-COV_HTML    := $(COV_DIR)/html
-COV_MERGED  := $(COV_DIR)/merged
-WORK_DIR    := $(RUN_DIR)/work
+COV_STORE   := ../cov_store
+COV_UCDB    := $(COV_STORE)
+COV_RPT_DIR := $(COV_STORE)/reports
+COV_HTML    := ../coverage_html
+WORK_DIR    := work
 RTL_LIB     := $(WORK_DIR)/rtl_lib
 RTL_COV_LIB := $(WORK_DIR)/rtl_cov_lib
 TB_LIB      := $(WORK_DIR)/tb_lib
 TB_COV_LIB  := $(WORK_DIR)/tb_cov_lib
-SUMMARY_TXT := $(RUN_DIR)/summary.txt
+SUMMARY_TXT := summary.txt
 
 FILELIST    := filelist.f
 TB          ?= tb_viterbi_top
@@ -85,9 +84,12 @@ endef
 define compile_tb_unit
 	@mkdir -p $(LOG_BUILD) $(WORK_DIR)
 	@if [ ! -d "$(1)" ]; then vlib $(1); fi
-	@if [ -f "../testbench/$(TB).v" ]; then \
-		echo "vlog $(VLOG_FLAGS) -work $(1) ../testbench/$(TB).v"; \
-		vlog $(VLOG_FLAGS) -work $(1) ../testbench/$(TB).v > $(2) 2>&1 || { cat $(2); exit 1; }; \
+	@if [ -f "../tb/tb_top/$(TB).v" ]; then \
+		echo "vlog $(VLOG_FLAGS) -work $(1) ../tb/tb_top/$(TB).v"; \
+		vlog $(VLOG_FLAGS) -work $(1) ../tb/tb_top/$(TB).v > $(2) 2>&1 || { cat $(2); exit 1; }; \
+	elif [ -f "../tb/tests/$(TB).v" ]; then \
+		echo "vlog $(VLOG_FLAGS) -work $(1) ../tb/tests/$(TB).v"; \
+		vlog $(VLOG_FLAGS) -work $(1) ../tb/tests/$(TB).v > $(2) 2>&1 || { cat $(2); exit 1; }; \
 	else \
 		echo "vlog $(VLOG_FLAGS) -work $(1) -f $(FILELIST)"; \
 		vlog $(VLOG_FLAGS) -work $(1) -f $(FILELIST) > $(2) 2>&1 || { cat $(2); exit 1; }; \
@@ -115,16 +117,16 @@ $(RTL_COV_LIB)/.stamp: $(RTL_SRCS) $(FILELIST)
 help:
 	@echo "=== Makefile — Viterbi Decoder (Nhom 9 VLSI) ==="
 	@echo "  make                      : Chay Top testbench (TB=tb_viterbi_top)"
-	@echo "  make sim TB=<tb>          : Chay console 1 testbench -> run/logs/sim/<tb>.log"
+	@echo "  make sim TB=<tb>          : Chay console 1 testbench -> logs/sim/<tb>.log"
 	@echo "  make gui TB=<tb>          : Mo QuestaSim GUI + waveform day du"
 	@echo "  make unit TB=<tb>         : Chay 1 unit testbench (hoac: make <ten_tb>)"
-	@echo "  make all_unit             : Chay ca 7 unit test & cap nhat run/summary.txt"
-	@echo "  make regress              : Chay tat ca 8 TB (unit + top) & xuat run/summary.txt"
-	@echo "  make cov TB=<tb>          : Do coverage 1 TB -> run/cov/{reports,html,ucdb}"
-	@echo "  make cov_all              : Chay coverage tat ca TB & gop -> run/cov/merged/"
-	@echo "  make cov_merge            : Gop run/cov/ucdb/cov_*.ucdb -> run/cov/merged/"
-	@echo "  make summary              : Tao lai run/summary.txt tu cac log hien co"
-	@echo "  make clean                : Xoa toan bo file tam (run/, work/, modelsim.ini)"
+	@echo "  make all_unit             : Chay ca 7 unit test & cap nhat summary.txt"
+	@echo "  make regress              : Chay tat ca 8 TB (unit + top) & xuat summary.txt"
+	@echo "  make cov TB=<tb>          : Do coverage 1 TB -> ../cov_store & ../coverage_html"
+	@echo "  make cov_all              : Chay coverage tat ca TB & gop -> ../cov_store & ../coverage_html"
+	@echo "  make cov_merge            : Gop ../cov_store/cov_*.ucdb -> ../coverage_html"
+	@echo "  make summary              : Tao lai summary.txt tu cac log hien co"
+	@echo "  make clean                : Xoa toan bo file tam (logs/, work/, ../cov_store, ../coverage_html)"
 	@echo "Bien tuy chon: TB=$(TB) | COV_TYPE=$(COV_TYPE) | COV_RPT=$(COV_RPT) | COV_PER_TB_HTML=$(COV_PER_TB_HTML)"
 
 # 1. Chạy mặc định Top Testbench (Console mode)
@@ -211,9 +213,9 @@ cov: $(RTL_COV_LIB)/.stamp
 
 cov_unit: cov
 
-# 6. Chạy coverage cho tất cả TB rồi gộp kết quả (chỉ xuất 1 bộ HTML gộp để tránh rối)
+# 6. Chạy coverage cho tất cả TB rồi gộp kết quả (chỉ xuất 1 bộ HTML gộp vào ../coverage_html/)
 cov_all: $(RTL_COV_LIB)/.stamp
-	@mkdir -p $(LOG_COV) $(COV_UCDB) $(COV_RPT_DIR) $(COV_MERGED)
+	@mkdir -p $(LOG_COV) $(COV_UCDB) $(COV_RPT_DIR) $(COV_HTML)
 	@rm -f $(COV_UCDB)/cov_*.ucdb
 	@fail_tests=""; \
 	for t in $(COV_TESTS); do \
@@ -230,9 +232,9 @@ cov_all: $(RTL_COV_LIB)/.stamp
 		exit 1; \
 	fi
 
-# 7. Gộp tất cả file UCDB đã có và xuất báo cáo tổng hợp vào run/cov/merged/
+# 7. Gộp tất cả file UCDB đã có và xuất báo cáo tổng hợp vào ../cov_store/ & ../coverage_html/
 cov_merge:
-	@mkdir -p $(COV_MERGED)
+	@mkdir -p $(COV_STORE)
 	@ucdbs=$$(ls $(COV_UCDB)/cov_*.ucdb 2>/dev/null | grep -v 'cov_merged\.ucdb' || true); \
 	if [ -z "$$ucdbs" ]; then \
 		echo "Khong tim thay file $(COV_UCDB)/cov_*.ucdb de gop. Hay chay 'make cov TB=...' hoac 'make cov_all' truoc."; \
@@ -240,19 +242,18 @@ cov_merge:
 	fi; \
 	echo "=== Gop coverage tu: $$ucdbs ==="; \
 	vcover merge $(COV_UCDB)/cov_merged.ucdb $$ucdbs; \
-	vcover report -code $(COV_RPT) $(COV_UCDB)/cov_merged.ucdb > $(COV_MERGED)/summary.txt; \
-	: > $(COV_MERGED)/details_du.txt; \
+	vcover report -code $(COV_RPT) $(COV_UCDB)/cov_merged.ucdb > $(COV_STORE)/summary.txt; \
+	: > $(COV_STORE)/details_du.txt; \
 	for du in $(RTL_COV_UNITS); do \
-		vcover report -details -code $(COV_RPT) -du=$$du $(COV_UCDB)/cov_merged.ucdb >> $(COV_MERGED)/details_du.txt; \
+		vcover report -details -code $(COV_RPT) -du=$$du $(COV_UCDB)/cov_merged.ucdb >> $(COV_STORE)/details_du.txt; \
 	done; \
-	rm -rf $(COV_MERGED)/html; \
-	MSYS_NO_PATHCONV=1 vcover report -html -output $(COV_MERGED)/html -details -code $(COV_RPT) -instance=/. $(COV_UCDB)/cov_merged.ucdb; \
+	rm -rf $(COV_HTML); \
+	MSYS_NO_PATHCONV=1 vcover report -html -output $(COV_HTML) -details -code $(COV_RPT) -instance=/. $(COV_UCDB)/cov_merged.ucdb; \
 	echo "=== TONG HOP COVERAGE DA GOP (code=$(COV_RPT)) ==="; \
-	cat $(COV_MERGED)/summary.txt
+	cat $(COV_STORE)/summary.txt
 
-# 8. Tổng hợp nhanh trạng thái tất cả log thành 1 file run/summary.txt duy nhất
+# 8. Tổng hợp nhanh trạng thái tất cả log thành 1 file sim/summary.txt duy nhất
 summary:
-	@mkdir -p $(RUN_DIR)
 	@{ \
 		echo "===================================================================================================="; \
 		echo "VITERBI DECODER — REGRESSION SUMMARY"; \
@@ -285,9 +286,9 @@ summary:
 		done; \
 		echo "----------------------------------------------------------------------------------------------------"; \
 		echo "OVERALL: $$pass_n PASSED | $$fail_n FAILED (total=$$((pass_n + fail_n)))"; \
-		if [ -f "$(COV_MERGED)/summary.txt" ]; then \
-			cov_tot=$$(grep -E 'Total Coverage By Instance' "$(COV_MERGED)/summary.txt" | tail -n1 | tr -d '\r'); \
-			echo "COVERAGE: $$cov_tot -> cov/merged/summary.txt | cov/merged/html/index.html"; \
+		if [ -f "$(COV_STORE)/summary.txt" ]; then \
+			cov_tot=$$(grep -E 'Total Coverage By Instance' "$(COV_STORE)/summary.txt" | tail -n1 | tr -d '\r'); \
+			echo "COVERAGE: $$cov_tot -> ../cov_store/summary.txt | ../coverage_html/index.html"; \
 		fi; \
 		echo "===================================================================================================="; \
 	} > $(SUMMARY_TXT)
@@ -295,4 +296,4 @@ summary:
 
 # 9. Dọn dẹp toàn bộ file tạm của Makefile và run.do
 clean:
-	rm -rf $(RUN_DIR) work transcript *.wlf vsim.wlf modelsim.ini *.ucdb cov_html
+	rm -rf $(LOG_DIR) $(WORK_DIR) $(SUMMARY_TXT) $(COV_STORE) $(COV_HTML) transcript *.wlf vsim.wlf modelsim.ini *.ucdb cov_html

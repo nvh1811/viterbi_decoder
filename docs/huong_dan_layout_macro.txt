@@ -29,8 +29,8 @@
 # BUOC 0: CHUAN BI TREN MAY LINUX (CHUYEN LINE ENDING NEUTRAL)
 #######################################################################
 # Dung tai thu muc goc Viterbi_decoder/:
-dos2unix syn/constraints/*.sdc syn/scripts/*.tcl
-dos2unix layout/blocks/*/scripts/mmmc.view layout/top/scripts/viterbi_top_mmmc.view
+dos2unix constraints/*.sdc synthesis/synthesis.tcl synthesis/scripts/*.tcl
+dos2unix physical_design/blocks/*/scripts/mmmc.view physical_design/scripts/viterbi_top_mmmc.view
 
 
 #######################################################################
@@ -38,12 +38,12 @@ dos2unix layout/blocks/*/scripts/mmmc.view layout/top/scripts/viterbi_top_mmmc.v
 #######################################################################
 
 # --- 1.1. TONG HOP RIENG 5 KHOI CON BANG GENUS ---
-cd syn
+cd synthesis
 genus -f scripts/genus_blocks.tcl
 # (Neu muon chay lai rieng 1 khoi, vi du met_upd:
 #    BLOCK=met_upd genus -f scripts/genus_blocks.tcl)
 #
-# Kiem tra bao cao trong syn/blocks/<BLK>/reports/ (timing_report.txt, area_report.txt)
+# Kiem tra bao cao trong synthesis/blocks/<BLK>/reports/ (timing_report.txt, area_report.txt)
 # Dam bao Slack >= 0 cho ca 5 khoi truoc khi sang Innovus.
 
 
@@ -51,11 +51,11 @@ genus -f scripts/genus_blocks.tcl
 # Thuc hien lan luot cho tung <BLK> trong: ctrl, in_buf, met_upd, sur_mem, trb
 # (Thay <BLK> bang ten khoi tuong ung khi copy lenh)
 
-cd ../layout/blocks/<BLK>
+cd ../physical_design/blocks/<BLK>
 innovus
 
 # 1.2.1. GUI: File -> Import Design
-#   - Verilog Netlist : ../../../syn/blocks/<BLK>/outputs/<BLK>_netlist.v
+#   - Verilog Netlist : ../../../synthesis/blocks/<BLK>/outputs/<BLK>_netlist.v
 #   - Top Cell        : Auto Assign (hoac nhap dung ten <BLK>)
 #   - LEF Files (BAT BUOC DUNG THU TU, .tlef dau tien):
 #       1) ../../../lef/sky130_scl_9T.tlef
@@ -187,11 +187,11 @@ rm -rf collectGenusLibrary.log *.rpt *.rpt.old innovus.cmd* innovus.log* rc_mode
 rm -f ../../macros/lib/model.asrt*
 
 # >>> Kiem tra sau khi xong ca 5 khoi:
-#   1) layout/macros/lef/ phai co du 5 file : ctrl.lef, in_buf.lef, met_upd.lef, sur_mem.lef, trb.lef
-#      (kiem tra khong bi chan met5: grep "LAYER met5" layout/macros/lef/*.lef -> phai trong!)
-#   2) layout/macros/lib/ phai co du 10 file: *_ss.lib va *_ff.lib cho ca 5 khoi
-#      (kiem tra dung corner: grep nom_voltage layout/macros/lib/*_ff.lib -> tat ca phai la 1.9800!)
-#   3) layout/macros/gds/ phai co du 5 file : ctrl.gds, in_buf.gds, met_upd.gds, sur_mem.gds, trb.gds
+#   1) physical_design/macros/lef/ phai co du 5 file : ctrl.lef, in_buf.lef, met_upd.lef, sur_mem.lef, trb.lef
+#      (kiem tra khong bi chan met5: grep "LAYER met5" physical_design/macros/lef/*.lef -> phai trong!)
+#   2) physical_design/macros/lib/ phai co du 10 file: *_ss.lib va *_ff.lib cho ca 5 khoi
+#      (kiem tra dung corner: grep nom_voltage physical_design/macros/lib/*_ff.lib -> tat ca phai la 1.9800!)
+#   3) physical_design/macros/gds/ phai co du 5 file : ctrl.gds, in_buf.gds, met_upd.gds, sur_mem.gds, trb.gds
 
 
 #######################################################################
@@ -199,29 +199,31 @@ rm -f ../../macros/lib/model.asrt*
 #######################################################################
 
 # --- 2.1. TAO NETLIST MUC TOP GIU NGUYEN 5 MACRO BANG GENUS ---
-cd ../../../syn
-genus -f scripts/genus_top.tcl
-# Kiem tra syn/top/reports/timing_report.txt de xem timing tong the giua 5 macro!
+cd ../../../synthesis
+genus -f synthesis.tcl
+# Script se xuat synthesis/outputs/ + synthesis/reports/ VA tu dong copy
+# viterbi_netlis.v va viterbi_sdc.sdc sang ../physical_design/!
+# Kiem tra synthesis/reports/timing_report.txt de xem timing tong the giua 5 macro!
 # (Luu y: neu vi ly do nao do Genus bao loi doc .lib macro, van co the dung thang
 #  rtl/viterbi_top.v lam netlist trong Innovus vi viterbi_top khong co glue logic.)
 
 
-# --- 2.2. LAYOUT GHEP 5 MACRO TAI layout/top/ BANG INNOVUS ---
-cd ../layout/top
+# --- 2.2. LAYOUT GHEP 5 MACRO TAI physical_design/ BANG INNOVUS ---
+cd ../physical_design
 innovus
 
 # 2.2.1. GUI: File -> Import Design
-#   - Verilog Netlist : ../../syn/top/outputs/viterbi_top_netlist.v
+#   - Verilog Netlist : viterbi_netlis.v
 #   - Top Cell        : viterbi_top
 #   - LEF Files (BAT BUOC DUNG THU TU: .tlef dau tien, sau do Sky130, roi 5 macro):
-#       1) ../../lef/sky130_scl_9T.tlef
-#       2) ../../lef/sky130_scl_9T.lef
-#       3) ../../lef/sky130_scl_9T_phyCells.lef
-#       4) ../macros/lef/ctrl.lef
-#       5) ../macros/lef/in_buf.lef
-#       6) ../macros/lef/met_upd.lef
-#       7) ../macros/lef/sur_mem.lef
-#       8) ../macros/lef/trb.lef
+#       1) ../lef/sky130_scl_9T.tlef
+#       2) ../lef/sky130_scl_9T.lef
+#       3) ../lef/sky130_scl_9T_phyCells.lef
+#       4) macros/lef/ctrl.lef
+#       5) macros/lef/in_buf.lef
+#       6) macros/lef/met_upd.lef
+#       7) macros/lef/sur_mem.lef
+#       8) macros/lef/trb.lef
 #   - Power/Ground Nets: Power = VDD, Ground = VSS
 #   - MMMC Analysis Configuration: scripts/viterbi_top_mmmc.view
 
@@ -328,17 +330,17 @@ write_db outputs/postRouteOpt
 gui_fit
 gui_dump_picture reports/layout_top.png -format png
 
-# 2.2.9. XUAT GDS TONG CO MERGE 5 GDS MACRO CON:
+# 2.2.9. XUAT GDS TONG CO MERGE 5 GDS MACRO CON (DUNG TEN viterbi.gds THEO CAU TRUC CHUAN):
 #   Cach 1 (Tcl - nhanh & chinh xac):
-write_stream outputs/viterbi_top_layout.gds -merge { \
-    ../macros/gds/ctrl.gds \
-    ../macros/gds/in_buf.gds \
-    ../macros/gds/met_upd.gds \
-    ../macros/gds/sur_mem.gds \
-    ../macros/gds/trb.gds \
+write_stream viterbi.gds -merge { \
+    macros/gds/ctrl.gds \
+    macros/gds/in_buf.gds \
+    macros/gds/met_upd.gds \
+    macros/gds/sur_mem.gds \
+    macros/gds/trb.gds \
 }
 #   Cach 2 (GUI): File -> Save -> GDS/OASIS
-#       + Output File: outputs/viterbi_top_layout.gds
-#       + Muc "Merge Files": them ca 5 file trong ../macros/gds/ -> OK
+#       + Output File: viterbi.gds
+#       + Muc "Merge Files": them ca 5 file trong macros/gds/ -> OK
 
 exit

@@ -42,7 +42,7 @@ Dự án thiết kế RTL, xây dựng kịch bản kiểm chứng (Verification
 - **Mô phỏng & Code Coverage:** QuestaSim / ModelSim (`vlog`, `vsim`, `vcover`) — dự án chạy kiểm chứng trên *Questa Altera Starter FPGA Edition 2025.2*.
 - **Tự động hóa dòng lệnh:** GNU Make + Bash (trên Windows sử dụng **Git Bash** hoặc **MSYS2** có cài `make`).
 - **Soạn thảo:** VS Code (`.vscode/settings.json` ánh xạ định dạng `*.do` sang `tcl`).
-- **Vẽ sơ đồ khối & Waveform tài liệu:** [diagrams.net (draw.io)](https://app.diagrams.net/) (`docs/Viterbi_decoder.drawio`) và [WaveDrom Editor](https://wavedrom.com/editor.html) (`docs/waveform_json/*.txt`).
+- **Vẽ sơ đồ khối & Waveform tài liệu:** [diagrams.net (draw.io)](https://app.diagrams.net/) (`docs/Viterbi_decoder.drawio`) và [WaveDrom Editor](https://wavedrom.com/editor.html) (`docs/timing_diagram/*.txt`).
 
 ---
 
@@ -50,20 +50,24 @@ Dự án thiết kế RTL, xây dựng kịch bản kiểm chứng (Verification
 
 ```text
 Viterbi_decoder/
-├── data_file/
-│   ├── input.txt                          # 1025 dòng khung 16-bit nhị phân (1024 vector duy nhất + dòng 1025 trùng dòng 1024)
-│   └── output.txt                         # 1025 dòng bản tin 8-bit nhị phân chuẩn để đối chiếu output_data
+├── constraints/
+│   ├── constraints.sdc                    # File ràng buộc thời gian SDC cho synthesis mức Top
+│   └── {ctrl,in_buf,met_upd,sur_mem,trb}.sdc # File SDC cho 5 khối con (Hierarchical Macro)
+├── cov_store/                             # Dữ liệu coverage (.ucdb) từng bài test, bản merge & báo cáo text
+├── coverage_html/                         # Báo cáo Code Coverage dạng HTML xuất từ UCDB
 ├── docs/
+│   ├── timing_diagram/                    # Sơ đồ timing WaveDrom (JSON/.txt) cho từng khối RTL và top-level
 │   ├── Nhóm 9_Specs.pdf                   # Đặc tả thiết kế chi tiết top & các module con
 │   ├── Nhóm 9_Tim_hieu_thuat_toan.pdf     # Tài liệu tìm hiểu thuật toán & dự kiến thiết kế phần cứng
 │   ├── Nhóm 9_V_Plan.pdf                  # Kế hoạch kiểm chứng (Verification Plan) & phụ lục vector
 │   ├── Quy định thiết kế module và code.pdf
 │   ├── Viterbi_decoder.drawio             # File sơ đồ thiết kế gốc (draw.io)
 │   ├── figures/                           # Các sơ đồ khối, FSM, Datapath, Trellis (.drawio.png)
-│   ├── waveform_json/                     # Mã nguồn mô tả waveform dạng JSON cho WaveDrom (.txt)
 │   ├── waveform_png/                      # Hình ảnh waveform lý thuyết (.png)
 │   └── waveform_svg/                      # Hình ảnh waveform lý thuyết (.svg)
-├── ref/                                   # Tài liệu đề bài & bộ tham khảo synthesis/layout (NHOM_11_final)
+├── lef/                                   # Thư viện vật lý LEF SkyWater 130nm
+├── lib/                                   # Thư viện timing Liberty SkyWater 130nm
+├── qrc/                                   # File công nghệ trích xuất ký sinh RC phục vụ backend
 ├── rtl/
 │   ├── in_buf.v                           # Module in_buf: chốt khung 16-bit (frm_reg) & MUX 8:1 xuất cặp bit met_upd_rx
 │   ├── met_upd.v                          # Gồm 3 module: bmc, acs và met_upd (1 bmc + 4 acs + 4 thanh ghi PM 5-bit)
@@ -71,19 +75,44 @@ Viterbi_decoder/
 │   ├── trb.v                              # Module trb: chọn PM min, truy vết 8 bước tạo work_reg & xuất output_data
 │   ├── ctrl.v                             # Module ctrl: FSM 5 trạng thái + tự phục hồi lỗi (101/110/111), bộ đếm & 7 enable
 │   └── viterbi_top.v                      # Module viterbi_top: top-level kết nối 5 khối chức năng
-├── testbench/
-│   ├── tb_in_buf.v                        # [021] Unit test cho in_buf
-│   ├── tb_ctrl.v                          # [021] Unit test cho ctrl & FSM (gồm phục hồi 101/110/111)
-│   ├── tb_bmc.v                           # [022] Unit test cho bmc
-│   ├── tb_acs.v                           # [022] Unit test vét cạn 9216 tổ hợp cho acs
-│   ├── tb_met_upd.v                       # [022] Unit test cho met_upd
-│   ├── tb_sur_mem.v                       # [023] Unit test cho sur_mem
-│   ├── tb_trb.v                           # [023] Unit test cho trb
-│   └── tb_viterbi_top.v                   # [024] Testbench Top (chạy 1025 vector từ data_file/)
-└── sim/
-    ├── filelist.f                         # Danh sách đường dẫn tương đối tới 6 file RTL và 8 file testbench
-    ├── Makefile                           # Script tự động chạy mô phỏng, unit test, GUI và Code Coverage
-    └── run.do                             # Script Tcl cho QuestaSim / ModelSim (GUI và Batch mode)
+├── sim/
+│   ├── filelist.f                         # Danh sách đường dẫn tương đối tới 6 file RTL và 8 file testbench
+│   ├── Makefile                           # Script tự động chạy mô phỏng, unit test, GUI và Code Coverage
+│   ├── run.do                             # Script Tcl cho QuestaSim / ModelSim (GUI và Batch mode)
+│   ├── logs/                              # Log biên dịch, mô phỏng và coverage (sim/, cov/, build/)
+│   └── work/                              # Thư viện biên dịch tạm của QuestaSim
+├── tb/
+│   ├── tb_top/
+│   │   └── tb_viterbi_top.v               # [024] Testbench Top (chạy 1025 vector từ tb/data_file/)
+│   ├── sva/                               # Thư mục SystemVerilog Assertions (nếu bổ sung)
+│   ├── tests/
+│   │   ├── tb_in_buf.v                    # [021] Unit test cho in_buf
+│   │   ├── tb_ctrl.v                      # [021] Unit test cho ctrl & FSM (gồm phục hồi 101/110/111)
+│   │   ├── tb_bmc.v                       # [022] Unit test cho bmc
+│   │   ├── tb_acs.v                       # [022] Unit test vét cạn 9216 tổ hợp cho acs
+│   │   ├── tb_met_upd.v                   # [022] Unit test cho met_upd
+│   │   ├── tb_sur_mem.v                   # [023] Unit test cho sur_mem
+│   │   └── tb_trb.v                       # [023] Unit test cho trb
+│   └── data_file/
+│       ├── input.txt                      # 1025 dòng khung 16-bit nhị phân
+│       └── output.txt                     # 1025 dòng bản tin 8-bit nhị phân chuẩn
+├── synthesis/
+│   ├── synthesis.tcl                      # Script Genus tổng hợp Top ghép 5 Hard Macro (bản chính)
+│   ├── outputs/                           # Đầu ra sau synthesis Top (viterbi_top_netlist.v, viterbi_top.sdc)
+│   ├── reports/                           # Báo cáo sau synthesis Top (area, power, timing, qor)
+│   ├── scripts/genus_blocks.tcl           # Script tổng hợp 5 khối con
+│   ├── blocks/                            # Đầu ra & báo cáo synthesis của 5 khối con
+│   └── flat/                              # Lưu kết quả synthesis Flat trước tối ưu để so sánh
+└── physical_design/
+    ├── viterbi_sdc.sdc                    # File SDC copy từ synthesis/outputs/
+    ├── viterbi_netlis.v                   # File netlist copy từ synthesis/outputs/
+    ├── viterbi.gds                        # File GDS cuối cùng sau khi ghép 5 Hard Macro
+    ├── reports/                           # Báo cáo kết quả PPA cuối cùng mức Top
+    ├── outputs/                           # DB checkpoint Innovus mức Top
+    ├── scripts/viterbi_top_mmmc.view      # Cấu hình MMMC mức Top (5 Hard Macro)
+    ├── blocks/                            # Môi trường & kết quả layout 5 khối con
+    ├── macros/                            # 5 bộ Hard Macro đã xuất (lef/, lib/, gds/)
+    └── flat/                              # Lưu kết quả layout Flat trước tối ưu để so sánh
 ```
 
 ---
@@ -105,7 +134,7 @@ Viterbi_decoder/
    ```bash
    cd sim
    ```
-   > **Quan trọng:** `filelist.f`, `Makefile`, `run.do` và `tb_viterbi_top.v` đều dùng đường dẫn tương đối (`../rtl/`, `../testbench/`, `../data_file/`). Nếu chạy từ thư mục gốc, `vsim` sẽ không tìm thấy file nguồn hoặc báo lỗi đọc `../data_file/input.txt`.
+   > **Quan trọng:** `filelist.f`, `Makefile`, `run.do` và `tb_viterbi_top.v` đều dùng đường dẫn tương đối (`../rtl/`, `../tb/`, `../tb/data_file/`). Nếu chạy từ thư mục gốc, `vsim` sẽ không tìm thấy file nguồn hoặc báo lỗi đọc `../tb/data_file/input.txt`.
 
 ---
 
@@ -116,17 +145,17 @@ Viterbi_decoder/
 | Mục đích | Lệnh chạy | Mô tả chi tiết |
 | :--- | :--- | :--- |
 | **Xem hướng dẫn nhanh** | `make help` | In danh sách toàn bộ target và giá trị mặc định của các biến (`TB`, `COV_TYPE`, `COV_RPT`, `COV_PER_TB_HTML`). |
-| **Chạy Testbench Top** | `make` *(hoặc `make sim`)* | Biên dịch RTL dùng chung vào `run/work/rtl_lib/`, chạy `tb_viterbi_top` (1025 vector), lưu log tại `run/logs/sim/tb_viterbi_top.log`, cập nhật `run/summary.txt` và in `[RESULT]`. |
+| **Chạy Testbench Top** | `make` *(hoặc `make sim`)* | Biên dịch RTL dùng chung vào `work/rtl_lib/`, chạy `tb_viterbi_top` (1025 vector), lưu log tại `logs/sim/tb_viterbi_top.log`, cập nhật `summary.txt` và in `[RESULT]`. |
 | **Chạy 1 Testbench bất kỳ** | `make sim TB=<tên_tb>` | Chạy chế độ console (`vsim -c`) cho testbench chỉ định. Ví dụ: `make sim TB=tb_met_upd`. |
 | **Chạy 1 Unit Test** | `make unit TB=<tên_tb>` *(hoặc `make <tên_tb>`)* | Ví dụ: `make unit TB=tb_in_buf` hoặc viết gọn `make tb_ctrl` (hỗ trợ cả 7 unit test: `tb_in_buf`, `tb_ctrl`, `tb_bmc`, `tb_acs`, `tb_met_upd`, `tb_sur_mem`, `tb_trb`). |
-| **Chạy toàn bộ 7 Unit Test** | `make all_unit` | Tự động chạy lần lượt 7 unit testbench, in bảng tổng hợp và cập nhật `run/summary.txt`. |
-| **Chạy toàn bộ Regression** | `make regress` | Chạy tất cả 8 testbench (7 unit + `tb_viterbi_top`) và in trực tiếp bảng tổng hợp `run/summary.txt`. |
+| **Chạy toàn bộ 7 Unit Test** | `make all_unit` | Tự động chạy lần lượt 7 unit testbench, in bảng tổng hợp và cập nhật `summary.txt`. |
+| **Chạy toàn bộ Regression** | `make regress` | Chạy tất cả 8 testbench (7 unit + `tb_viterbi_top`) và in trực tiếp bảng tổng hợp `summary.txt`. |
 | **Mở Waveform GUI** | `make gui` *(hoặc `make gui TB=<tên_tb>`)* | Mở QuestaSim GUI (mặc định `TB=tb_viterbi_top`), tự động add tín hiệu của `DUT` và gom nhóm các khối con bên trong `dut` (ẩn biến trung gian của testbench), chạy `run -all` và `wave zoom full`. |
-| **Đo Coverage 1 Testbench** | `make cov TB=<tên_tb>` *(hoặc `make cov_unit TB=<tên_tb>`)* | Biên dịch RTL với `+cover=sbceft` vào `run/work/rtl_cov_lib/`, chạy `vsim -coverage`, xuất `run/cov/ucdb/cov_<TB>.ucdb`, báo cáo text `run/cov/reports/cov_<TB>.txt` và HTML `run/cov/html/<TB>/`. |
-| **Đo & gộp Coverage toàn bộ** | `make cov_all` | Chạy `make cov` cho toàn bộ 8 testbench trong `COV_TESTS` (chỉ xuất 1 bộ HTML gộp chính để giữ gọn), tự động gọi `make cov_merge` và cập nhật `run/summary.txt`. |
-| **Gộp các UCDB hiện có** | `make cov_merge` | Gộp các file `run/cov/ucdb/cov_*.ucdb` thành `run/cov/ucdb/cov_merged.ucdb`, xuất `run/cov/merged/summary.txt`, `run/cov/merged/details_du.txt` và HTML `run/cov/merged/html/`. |
-| **Cập nhật bảng tổng hợp** | `make summary` | Tổng hợp trạng thái toàn bộ log hiện có thành 1 file duy nhất `run/summary.txt`. |
-| **Dọn dẹp file tạm** | `make clean` | Xóa sạch `run/`, `work/`, `transcript`, `*.wlf`, `vsim.wlf`, `modelsim.ini`, `*.ucdb`, `cov_html`. |
+| **Đo Coverage 1 Testbench** | `make cov TB=<tên_tb>` *(hoặc `make cov_unit TB=<tên_tb>`)* | Biên dịch RTL với `+cover=sbceft` vào `work/rtl_cov_lib/`, chạy `vsim -coverage`, xuất `../cov_store/cov_<TB>.ucdb`, báo cáo text `../cov_store/reports/cov_<TB>.txt` và HTML `../coverage_html/<TB>/`. |
+| **Đo & gộp Coverage toàn bộ** | `make cov_all` | Chạy `make cov` cho toàn bộ 8 testbench trong `COV_TESTS` (chỉ xuất 1 bộ HTML gộp chính vào `../coverage_html/`), tự động gọi `make cov_merge` và cập nhật `summary.txt`. |
+| **Gộp các UCDB hiện có** | `make cov_merge` | Gộp các file `../cov_store/cov_*.ucdb` thành `../cov_store/cov_merged.ucdb`, xuất `../cov_store/summary.txt`, `../cov_store/details_du.txt` và HTML `../coverage_html/`. |
+| **Cập nhật bảng tổng hợp** | `make summary` | Tổng hợp trạng thái toàn bộ log hiện có thành 1 file duy nhất `sim/summary.txt`. |
+| **Dọn dẹp file tạm** | `make clean` | Xóa sạch `logs/`, `work/`, `summary.txt`, `../cov_store/`, `../coverage_html/`, `transcript`, `*.wlf`, `modelsim.ini`. |
 
 **Các biến tùy chọn trong `Makefile`:**
 - `TB`: Tên module testbench cần chạy (mặc định: `tb_viterbi_top`).
@@ -134,22 +163,20 @@ Viterbi_decoder/
 - `COV_TYPE`: Loại coverage thu thập khi biên dịch RTL (mặc định: `sbceft` = Statement, Branch, Condition, Expression, FSM, Toggle).
 - `COV_RPT`: Bộ lọc hạng mục khi in báo cáo text & HTML (mặc định: `bcesf` theo V-Plan; đặt `COV_RPT=bcesft` để hiển thị thêm Toggle).
 - `COV_TESTS`: Danh sách testbench chạy trong `make cov_all` (có thể ghi đè, ví dụ `make cov_all COV_TESTS="tb_ctrl tb_viterbi_top"`).
-- `COV_PER_TB_HTML`: `1` khi chạy lẻ `make cov` (mặc định tạo HTML riêng); `0` khi chạy `make cov_all` để chỉ giữ `run/cov/merged/html/` (đặt `COV_PER_TB_HTML=1` nếu muốn xuất đủ 8 HTML riêng).
+- `COV_PER_TB_HTML`: `1` khi chạy lẻ `make cov` (mặc định tạo HTML riêng); `0` khi chạy `make cov_all` để chỉ giữ `../coverage_html/` bản gộp.
 
-**Cấu trúc thư mục đầu ra trong `sim/run/`:**
+**Cấu trúc đầu ra mô phỏng & coverage:**
 ```text
-sim/run/
+sim/
 ├── summary.txt                  # Bảng tổng hợp PASS/FAIL, số testcase, thời gian và Errors/Warnings
 ├── logs/
 │   ├── sim/                     # Log chạy chính từng TB (tb_*.log)
 │   ├── cov/                     # Log chạy khi đo coverage (sim_cov_*.log)
 │   └── build/                   # Log biên dịch (rtl.log, rtl_cov.log, <tb>.log)
-├── cov/
-│   ├── merged/                  # summary.txt, details_du.txt và html/index.html tổng hợp
-│   ├── reports/                 # Báo cáo text theo từng TB (cov_<tb>.txt)
-│   ├── html/                    # Báo cáo HTML theo từng TB (khi chạy `make cov`)
-│   └── ucdb/                    # Cơ sở dữ liệu coverage (.ucdb)
 └── work/                        # Thư viện biên dịch tạm của QuestaSim
+
+cov_store/                       # Cơ sở dữ liệu coverage (.ucdb), summary.txt, details_du.txt & reports/
+coverage_html/                   # Báo cáo HTML tổng hợp (mở coverage_html/index.html)
 ```
 
 **Ví dụ quy trình chạy nhanh:**
@@ -157,7 +184,7 @@ sim/run/
 cd sim
 make regress           # Chạy toàn bộ 8 TB (7 unit + top) và xem bảng summary.txt
 make gui TB=tb_ctrl    # Mở waveform kiểm tra FSM của ctrl
-make cov_all           # Chạy & gộp Code Coverage -> run/cov/merged/html/index.html
+make cov_all           # Chạy & gộp Code Coverage -> ../coverage_html/index.html
 ```
 
 ---
@@ -183,7 +210,7 @@ Script `sim/run.do` hỗ trợ cả giao diện **GUI** lẫn dòng lệnh **Bat
    do run.do tb_ctrl cov      ;# Chạy tb_ctrl + thu thập & xuất Code Coverage
    ```
    - Khi chạy ở chế độ GUI, `run.do` mặc định chỉ add tín hiệu của `DUT` (`dut/*`) và gom nhóm các khối con bên trong `dut` (ẩn các biến đếm/chuỗi của testbench để tránh lặp), sau đó chạy `run -all` và `wave zoom full`.
-   - Khi bật tham số `cov`, kết quả được lưu vào `sim/run/cov/ucdb/cov_<TB>.ucdb`, `sim/run/cov/reports/cov_<TB>.txt` và thư mục HTML `sim/run/cov/html/<TB>/`.
+   - Khi bật tham số `cov`, kết quả được lưu vào `cov_store/cov_<TB>.ucdb`, `cov_store/reports/cov_<TB>.txt` và thư mục HTML `coverage_html/<TB>/`.
 
 #### B. Chạy từ Terminal bằng `vsim -c` (Batch mode — dùng được trên PowerShell / CMD)
 
@@ -207,11 +234,11 @@ vsim -c -do "do run.do tb_trb; quit -f"
 vsim -c -do "do run.do cov; quit -f"
 vsim -c -do "do run.do tb_ctrl cov; quit -f"
 ```
-Nếu muốn gộp nhiều file `.ucdb` đã tạo trong `sim/run/cov/ucdb/` mà không dùng `make`:
+Nếu muốn gộp nhiều file `.ucdb` đã tạo trong `cov_store/` mà không dùng `make`:
 ```bash
-vcover merge run/cov/ucdb/cov_merged.ucdb run/cov/ucdb/cov_*.ucdb
-vcover report -summary -code bcesf run/cov/ucdb/cov_merged.ucdb
-MSYS_NO_PATHCONV=1 vcover report -html -output run/cov/merged/html -details -code bcesf -instance=/. run/cov/ucdb/cov_merged.ucdb
+vcover merge ../cov_store/cov_merged.ucdb ../cov_store/cov_*.ucdb
+vcover report -summary -code bcesf ../cov_store/cov_merged.ucdb
+MSYS_NO_PATHCONV=1 vcover report -html -output ../coverage_html -details -code bcesf -instance=/. ../cov_store/cov_merged.ucdb
 ```
 > **Lưu ý:** Nếu gõ lệnh `vcover` thủ công trong Git Bash/MSYS2 có chứa đường dẫn instance bắt đầu bằng `/` (ví dụ `-instance=/tb_ctrl/dut`), cần thêm tiền tố `MSYS_NO_PATHCONV=1` ở đầu lệnh để tránh Git Bash tự chuyển đổi thành đường dẫn Windows.
 
@@ -246,8 +273,8 @@ Toàn bộ 8 testbench dùng chung một định dạng log chuẩn:
 
 Mỗi thành viên chỉ chỉnh sửa trong phạm vi file được phân công theo Verification Plan:
 - **Nguyễn Văn Hiếu (`nvh1811`):** Thiết kế RTL trong `rtl/`, tài liệu thiết kế trong `docs/` và cấu hình mô phỏng trong `sim/` (`Makefile`, `run.do`, `filelist.f`).
-- **Nguyễn Đình Tuyển (`tuyen123-1`):** Phụ trách unit test nhóm `021` và `023`: `testbench/tb_in_buf.v`, `testbench/tb_ctrl.v`, `testbench/tb_sur_mem.v`, `testbench/tb_trb.v`.
-- **Vũ Nguyễn Đăng Nhật (`nt1001120224`):** Phụ trách unit test nhóm `022` và top `024`: `testbench/tb_bmc.v`, `testbench/tb_acs.v`, `testbench/tb_met_upd.v`, `testbench/tb_viterbi_top.v`.
+- **Nguyễn Đình Tuyển (`tuyen123-1`):** Phụ trách unit test nhóm `021` và `023`: `tb/tests/tb_in_buf.v`, `tb/tests/tb_ctrl.v`, `tb/tests/tb_sur_mem.v`, `tb/tests/tb_trb.v`.
+- **Vũ Nguyễn Đăng Nhật (`nt1001120224`):** Phụ trách unit test nhóm `022` và top `024`: `tb/tests/tb_bmc.v`, `tb/tests/tb_acs.v`, `tb/tests/tb_met_upd.v`, `tb/tb_top/tb_viterbi_top.v`.
 
 ---
 
@@ -269,10 +296,10 @@ Cả nhóm thống nhất làm việc trên nhánh `main` theo đúng 5 bước 
    git pull origin main
    ```
 2. **Bước 2 — Chỉnh sửa file & chạy mô phỏng kiểm tra:**
-   - Sửa các file được phân công trong `rtl/` hoặc `testbench/`.
+   - Sửa các file được phân công trong `rtl/` hoặc `tb/`.
    - Vào thư mục `sim/` chạy `make` / `make all_unit` (hoặc `do run.do`) để đảm bảo không lỗi cú pháp và đạt 100% PASS.
 3. **Bước 3 — Kiểm tra file thay đổi:**
-   - Thư mục `sim/run/` và các file tạm mô phỏng đã được liệt kê trong `.gitignore`; chỉ stage các file mã nguồn/tài liệu bạn chủ ý chỉnh sửa.
+   - Thư mục `sim/work/`, `sim/logs/`, `cov_store/`, `coverage_html/` và các file tạm mô phỏng đã được liệt kê trong `.gitignore`; chỉ stage các file mã nguồn/tài liệu bạn chủ ý chỉnh sửa.
 4. **Bước 4 — Kiểm tra thay đổi:**
    ```bash
    git status

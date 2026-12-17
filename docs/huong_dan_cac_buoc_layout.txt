@@ -2,8 +2,8 @@
 # HUONG DAN CAC BUOC CHAY LAYOUT (CADENCE INNOVUS COMMON UI - SKY130)
 # =====================================================================
 
-0. Chuan bi truoc khi mo Innovus (tren Linux):
-   cd layout
+0. Chuan bi truoc khi mo Innovus (tren Linux, nhanh Flat luu tai physical_design/flat/):
+   cd physical_design/flat
    dos2unix scripts/viterbi_mmmc.view
    innovus
    (Trong cua so Innovus, tao san thu muc neu chua co:
@@ -12,11 +12,11 @@
 
 --- IMPORT DESIGN & FLOORPLAN ---
 0.5. GUI: File -> Import Design
-     - Verilog Netlist : ../syn/outputs/viterbi_top_netlist.v (Top Cell: viterbi_top)
+     - Verilog Netlist : ../../synthesis/flat/outputs/viterbi_top_netlist.v (Top Cell: viterbi_top)
      - LEF Files (BAT BUOC DUNG THU TU, .tlef dau tien):
-         1) ../lef/sky130_scl_9T.tlef
-         2) ../lef/sky130_scl_9T.lef
-         3) ../lef/sky130_scl_9T_phyCells.lef
+         1) ../../lef/sky130_scl_9T.tlef
+         2) ../../lef/sky130_scl_9T.lef
+         3) ../../lef/sky130_scl_9T_phyCells.lef
      - Power/Ground Nets: Power = VDD, Ground = VSS
      - MMMC Analysis Configuration: scripts/viterbi_mmmc.view
 

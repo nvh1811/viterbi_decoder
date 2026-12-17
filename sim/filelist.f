@@ -12,12 +12,14 @@
 ../rtl/ctrl.v
 ../rtl/viterbi_top.v
 
-// --- 2. Các Unit Testbench  ---
-../testbench/tb_in_buf.v
-../testbench/tb_ctrl.v
-../testbench/tb_sur_mem.v
-../testbench/tb_trb.v
-../testbench/tb_bmc.v
-../testbench/tb_acs.v
-../testbench/tb_met_upd.v
-../testbench/tb_viterbi_top.v
+// --- 2. Các Unit Testbench (tb/tests/) ---
+../tb/tests/tb_in_buf.v
+../tb/tests/tb_ctrl.v
+../tb/tests/tb_sur_mem.v
+../tb/tests/tb_trb.v
+../tb/tests/tb_bmc.v
+../tb/tests/tb_acs.v
+../tb/tests/tb_met_upd.v
+
+// --- 3. Top Testbench (tb/tb_top/) ---
+../tb/tb_top/tb_viterbi_top.v

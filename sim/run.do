@@ -1,9 +1,10 @@
 # =============================================================================
 # File        : sim/run.do
 # Mô tả       : Script chạy mô phỏng tự động trên ModelSim / QuestaSim
-#               Đồng bộ cấu trúc thư mục gọn gàng trong sim/run/:
-#                 run/work/do_{rtl,tb}*     : Thư viện biên dịch tạm
-#                 run/cov/{ucdb,reports,html}/ : Dữ liệu & báo cáo coverage
+#               Đồng bộ cấu trúc thư mục chuẩn dự án:
+#                 sim/work/do_{rtl,tb}* : Thư viện biên dịch tạm
+#                 ../cov_store/         : Dữ liệu coverage (.ucdb) & báo cáo text
+#                 ../coverage_html/     : Báo cáo coverage dạng HTML
 # Cách dùng   :
 #   1. Trên GUI (tại cửa sổ Transcript của QuestaSim):
 #        cd D:/HUST/2026.1/VLSI/Viterbi_decoder/sim
@@ -31,11 +32,11 @@ if {$argc >= 2 && [string equal -nocase $2 "cov"]} {
     set COV_MODE 1
 }
 
-set RUN_DIR     "run"
-set WORK_DIR    "${RUN_DIR}/work"
-set COV_UCDB    "${RUN_DIR}/cov/ucdb"
-set COV_RPT_DIR "${RUN_DIR}/cov/reports"
-set COV_HTML    "${RUN_DIR}/cov/html"
+set WORK_DIR    "work"
+set COV_STORE   "../cov_store"
+set COV_UCDB    "${COV_STORE}"
+set COV_RPT_DIR "${COV_STORE}/reports"
+set COV_HTML    "../coverage_html"
 
 if {$COV_MODE == 1} {
     set RTL_LIB "${WORK_DIR}/do_rtl_cov"
@@ -45,13 +46,12 @@ if {$COV_MODE == 1} {
     set TB_LIB  "${WORK_DIR}/do_tb"
 }
 
-file mkdir $RUN_DIR
 file mkdir $WORK_DIR
 
 # 2. Đóng phiên mô phỏng đang mở (tránh khóa thư viện khi chạy lại trên GUI)
 catch {quit -sim}
 
-# 3. Tạo thư viện biên dịch gọn trong sim/run/work/ (không tạo sim/work hay sim/modelsim.ini)
+# 3. Tạo thư viện biên dịch gọn trong sim/work/
 if {[file exists $RTL_LIB]} {
     vdel -lib $RTL_LIB -all
 }
@@ -74,7 +74,11 @@ if {[file exists filelist.f]} {
     close $fp
 }
 
-set tb_file "../testbench/${TB_TOP}.v"
+if {[file exists "../tb/tb_top/${TB_TOP}.v"]} {
+    set tb_file "../tb/tb_top/${TB_TOP}.v"
+} else {
+    set tb_file "../tb/tests/${TB_TOP}.v"
+}
 set vlog_cov_opt "+cover=sbceft"
 
 if {[catch {

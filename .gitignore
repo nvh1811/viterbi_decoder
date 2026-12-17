@@ -1,7 +1,11 @@
 # ModelSim / QuestaSim
 work/
 work_*/
-sim/run/
+sim/work/
+sim/logs/
+sim/summary.txt
+cov_store/
+coverage_html/
 cov_html*/
 *.ucdb
 transcript
