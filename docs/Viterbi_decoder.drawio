@@ -645,13 +645,13 @@
         <mxCell id="n8_3" parent="1" style="ellipse;whiteSpace=wrap;html=0;aspect=fixed;fillColor=#E3F0E9;strokeColor=#44755A;strokeWidth=2;fontFamily=Arial;fontSize=25;fontColor=#263548;fontStyle=1;" value="11" vertex="1">
           <mxGeometry height="34" width="34" x="1683" y="713" as="geometry" />
         </mxCell>
-        <mxCell id="initialNote" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#EDF4FB;strokeColor=#B8CEE6;fontFamily=Arial;fontSize=25;fontColor=#274B70;align=left;spacing=14;verticalAlign=middle;" value="KHỞI TẠO&#xa;pm00 = 0&#xa;pm01 = pm10 = pm11 = 31" vertex="1">
+        <mxCell id="initialNote" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#EDF4FB;strokeColor=#B8CEE6;fontFamily=Arial;fontSize=25;fontColor=#274B70;align=left;spacing=14;verticalAlign=middle;" value="KHỞI TẠO&#10;pm00 = 0&#10;pm01 = pm10 = pm11 = 31" vertex="1">
           <mxGeometry height="108" width="500" x="80" y="854" as="geometry" />
         </mxCell>
-        <mxCell id="ruleNote" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#F5F7FA;strokeColor=#D2DBE5;fontFamily=Arial;fontSize=25;fontColor=#394E65;align=left;spacing=14;verticalAlign=middle;" value="QUY ƯỚC CHUYỂN TRẠNG THÁI&#xa;state = s1s0; state sau = {u, s1}&#xa;X1 = u XOR s1 XOR s0; X2 = u XOR s0" vertex="1">
+        <mxCell id="ruleNote" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#F5F7FA;strokeColor=#D2DBE5;fontFamily=Arial;fontSize=25;fontColor=#394E65;align=left;spacing=14;verticalAlign=middle;" value="QUY ƯỚC CHUYỂN TRẠNG THÁI&#10;state = s1s0; state sau = {u, s1}&#10;X1 = u XOR s1 XOR s0; X2 = u XOR s0" vertex="1">
           <mxGeometry height="108" width="560" x="610" y="854" as="geometry" />
         </mxCell>
-        <mxCell id="finalNote" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#EDF5EF;strokeColor=#B8D3C1;fontFamily=Arial;fontSize=25;fontColor=#315D41;align=left;spacing=14;verticalAlign=middle;" value="KẾT THÚC t = 8 → TRACEBACK&#xa;Chọn state có pm nhỏ nhất&#xa;Nếu hòa: ưu tiên 00 → 01 → 10 → 11" vertex="1">
+        <mxCell id="finalNote" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#EDF5EF;strokeColor=#B8D3C1;fontFamily=Arial;fontSize=25;fontColor=#315D41;align=left;spacing=14;verticalAlign=middle;" value="KẾT THÚC t = 8 → TRACEBACK&#10;Chọn state có pm nhỏ nhất&#10;Nếu hòa: ưu tiên 00 → 01 → 10 → 11" vertex="1">
           <mxGeometry height="108" width="570" x="1200" y="854" as="geometry" />
         </mxCell>
       </root>
@@ -928,7 +928,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="pair_sel_port" parent="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fontSize=27;fontColor=#74618E;fontStyle=0;align=center;verticalAlign=middle;" value="met_upd_en&lt;br&gt;&lt;span style=&quot;font-size: 21px;&quot;&gt;(ctrl_shift_en)&lt;/span&gt;" vertex="1">
-          <mxGeometry height="64" width="230" x="390" y="499" as="geometry" />
+          <mxGeometry height="78" width="230" x="390" y="499" as="geometry" />
         </mxCell>
         <mxCell id="pair_sel" edge="1" parent="1" source="pair_sel_port" style="edgeStyle=none;rounded=0;html=1;endArrow=classic;endFill=1;endSize=7;strokeColor=#81709B;strokeWidth=1.8;fontFamily=Arial;fontSize=27;fontColor=#74618E;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;dashed=1;dashPattern=6 4;exitX=0.5;exitY=0;entryX=0.75;entryY=1;" target="frame" value="">
           <mxGeometry relative="1" y="-14" as="geometry">
@@ -2582,7 +2582,7 @@
         <mxCell id="box_ib" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FFF8F0;strokeColor=#D79B00;strokeWidth=2;fontStyle=1;fontSize=20;startSize=35;rounded=1;" value="in_buf" vertex="1">
           <mxGeometry height="330" width="550" x="190" y="20" as="geometry" />
         </mxCell>
-        <mxCell id="reg_frame" parent="box_ib" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;fontSize=20;" value="&lt;b&gt;Thanh ghi dịch frm_reg[15:0]&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size: 16px;&quot;&gt;Load: frm_reg &amp;lt;= input_data&lt;br&gt;Shift: frm_reg &amp;lt;= {frm_reg[13:0], 2&#39;b00}&lt;/span&gt;" vertex="1">
+        <mxCell id="reg_frame" parent="box_ib" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;fontSize=20;" value="&lt;b&gt;Thanh ghi dịch frm_reg[15:0]&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size: 16px;&quot;&gt;Load: frm_reg &amp;lt;= input_data&lt;br&gt;Shift: frm_reg &amp;lt;= {frm_reg[13:0], 2'b00}&lt;/span&gt;" vertex="1">
           <mxGeometry height="130" width="285" x="35" y="115" as="geometry" />
         </mxCell>
         <mxCell id="shift_loop" edge="1" parent="box_ib" source="reg_frame" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#D79B00;fontColor=#9A6700;fontSize=16;fontStyle=1;labelBackgroundColor=#FFF8F0;exitX=0.75;exitY=0;entryX=0.25;entryY=0;" target="reg_frame" value="&lt;&lt; 2 (khi ctrl_shift_en = 1)">
@@ -2690,7 +2690,7 @@
         <mxCell id="b73" parent="1" style="whiteSpace=wrap;html=1;rounded=0;strokeColor=#70879B;fillColor=#FFFFFF;fontFamily=Arial;fontSize=20;fontColor=#17334B;spacing=6;strokeColor=none;fillColor=none;fontFamily=Courier New;fontStyle=1;fontSize=19;" value="&lt;font style=&quot;font-size: 23px;&quot;&gt;bm_bus[7:0]&lt;/font&gt;" vertex="1">
           <mxGeometry height="35" width="190" x="1490" y="431" as="geometry" />
         </mxCell>
-        <mxCell id="b75" parent="1" style="whiteSpace=wrap;html=1;rounded=0;strokeColor=#70879B;fillColor=#FFFFFF;fontFamily=Arial;fontSize=19;fontColor=#17334B;spacing=6;fillColor=#F0F5FA;strokeColor=#BDCFDE;fontSize=18;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;&lt;b&gt;CÔNG THỨC TRỰC TIẾP TRONG RTL&lt;/b&gt; &lt;span style=&quot;font-size: 17px;&quot;&gt;(r1 = in_buf_rx[1], r0 = in_buf_rx[0])&lt;/span&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot;&gt;&lt;b&gt;diff = r1 ^ r0; &amp;nbsp;same = ~diff&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 17px;&quot;&gt;&lt;b&gt;bm00={r1&amp;amp;r0,diff} · bm01={r1&amp;amp;~r0,same} · bm10={~r1&amp;amp;r0,same} · bm11={~r1&amp;amp;~r0,diff}&lt;/b&gt;&lt;/font&gt;&lt;/font&gt;" vertex="1">
+        <mxCell id="b75" parent="1" style="whiteSpace=wrap;html=1;rounded=0;strokeColor=#70879B;fillColor=#FFFFFF;fontFamily=Arial;fontSize=19;fontColor=#17334B;spacing=6;fillColor=#F0F5FA;strokeColor=#BDCFDE;fontSize=18;" value="&lt;font style=&quot;font-size: 19px;&quot;&gt;&lt;b&gt;CÔNG THỨC TRỰC TIẾP TRONG RTL&lt;/b&gt; &lt;span style=&quot;font-size: 16px;&quot;&gt;(r1 = in_buf_rx[1], r0 = in_buf_rx[0])&lt;/span&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 17px;&quot;&gt;&lt;b&gt;diff = r1 ^ r0; &amp;nbsp;same = ~diff&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 17px;&quot;&gt;&lt;b&gt;bm00={r1&amp;amp;r0, diff} · bm01={r1&amp;amp;~r0, same}&lt;br&gt;bm10={~r1&amp;amp;r0, same} · bm11={~r1&amp;amp;~r0, diff}&lt;/b&gt;&lt;/font&gt;&lt;/font&gt;" vertex="1">
           <mxGeometry height="112" width="739" x="153" y="825" as="geometry" />
         </mxCell>
         <mxCell id="b76" parent="1" style="whiteSpace=wrap;html=1;rounded=0;strokeColor=#70879B;fillColor=#FFFFFF;fontFamily=Arial;fontSize=19;fontColor=#17334B;spacing=6;fillColor=#F2EDF7;strokeColor=#BCA9C9;fontSize=18;" value="&lt;font style=&quot;font-size: 21px;&quot;&gt;&lt;b&gt;ĐẦU RA 4 CỔNG 2-BIT (NHÓM LOGIC bm_bus)&lt;/b&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot;&gt;&lt;b&gt;{acs_bm11, acs_bm10, acs_bm01, acs_bm00}&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;font-size: 18px;&quot;&gt;Trong RTL xuất 4 cổng 2-bit độc lập nối thẳng tới 4 khối acs.&lt;/span&gt;&lt;/font&gt;" vertex="1">
@@ -2699,7 +2699,7 @@
         <mxCell id="b77" parent="1" style="whiteSpace=wrap;html=1;rounded=0;strokeColor=#70879B;fillColor=#FFFFFF;fontFamily=Arial;fontSize=20;fontColor=#17334B;spacing=6;strokeColor=none;fillColor=none;fontSize=19;fontColor=#526F85;" value="&lt;font style=&quot;font-size: 23px;&quot;&gt;Ví dụ in_buf_rx = 11: acs_bm00 = 2, acs_bm01 = 1, acs_bm10 = 1, acs_bm11 = 0. bmc là logic tổ hợp, không có thanh ghi.&lt;/font&gt;" vertex="1">
           <mxGeometry height="45" width="1650" x="30" y="960" as="geometry" />
         </mxCell>
-        <mxCell id="bmc_lsb" parent="1" style="whiteSpace=wrap;html=1;rounded=0;fillColor=#DDEBF7;strokeColor=#6C9BC2;strokeWidth=1.5;fontFamily=Arial;fontColor=#17334B;spacing=6;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;&lt;b&gt;KHỐI TÍNH BIT THẤP DÙNG CHUNG (XOR / NOT)&lt;/b&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot;&gt;&lt;b&gt;diff = r1 ^ r0 &amp;nbsp;·&amp;nbsp; same = ~diff&lt;/b&gt;&lt;/font&gt;&lt;/font&gt;" vertex="1">
+        <mxCell id="bmc_lsb" parent="1" style="whiteSpace=wrap;html=1;rounded=0;fillColor=#DDEBF7;strokeColor=#6C9BC2;strokeWidth=1.5;fontFamily=Arial;fontColor=#17334B;spacing=6;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;&lt;b&gt;KHỐI TÍNH BIT THẤP DÙNG CHUNG (XOR / NOT)&lt;/b&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot;&gt;&lt;b&gt;diff = in_buf_rx[1] ^ in_buf_rx[0] &amp;nbsp;·&amp;nbsp; same = ~diff&lt;/b&gt;&lt;/font&gt;&lt;/font&gt;" vertex="1">
           <mxGeometry height="76" width="680" x="315" y="182" as="geometry" />
         </mxCell>
         <mxCell id="e_in_lsb" edge="1" parent="1" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#355B79;" value="">
@@ -2924,10 +2924,10 @@
             <mxPoint x="220" y="520" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="a16" parent="1" style="whiteSpace=wrap;html=1;rounded=0;strokeColor=#6A8399;fillColor=#FFFFFF;fontFamily=Arial;fontSize=18;fontColor=#18324A;fillColor=#FFF2CC;strokeColor=#CBAA51;fontSize=17;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;&lt;b style=&quot;&quot;&gt;BÃO HÒA A&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 18px;&quot;&gt;&lt;b&gt;sum_a[5] ? 31 : sum_a[4:0]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;font-size: 16px;&quot;&gt;(cand_a = min(sum_a, 31))&lt;/span&gt;&lt;/font&gt;" vertex="1">
+        <mxCell id="a16" parent="1" style="whiteSpace=wrap;html=1;rounded=0;strokeColor=#6A8399;fillColor=#FFFFFF;fontFamily=Arial;fontSize=18;fontColor=#18324A;fillColor=#FFF2CC;strokeColor=#CBAA51;fontSize=17;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;&lt;b&gt;BÃO HÒA A&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 15px;&quot;&gt;&lt;b&gt;sum_a[5] ? 31 : sum_a[4:0]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;font-size: 16px;&quot;&gt;(cand_a = min(sum_a, 31))&lt;/span&gt;&lt;/font&gt;" vertex="1">
           <mxGeometry height="129" width="258" x="530" y="210" as="geometry" />
         </mxCell>
-        <mxCell id="a17" parent="1" style="whiteSpace=wrap;html=1;rounded=0;strokeColor=#6A8399;fillColor=#FFFFFF;fontFamily=Arial;fontSize=18;fontColor=#18324A;fillColor=#FFF2CC;strokeColor=#CBAA51;fontSize=17;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;&lt;b style=&quot;&quot;&gt;BÃO HÒA B&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 18px;&quot;&gt;&lt;b&gt;sum_b[5] ? 31 : sum_b[4:0]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;font-size: 16px;&quot;&gt;(cand_b = min(sum_b, 31))&lt;/span&gt;&lt;/font&gt;" vertex="1">
+        <mxCell id="a17" parent="1" style="whiteSpace=wrap;html=1;rounded=0;strokeColor=#6A8399;fillColor=#FFFFFF;fontFamily=Arial;fontSize=18;fontColor=#18324A;fillColor=#FFF2CC;strokeColor=#CBAA51;fontSize=17;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;&lt;b&gt;BÃO HÒA B&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 15px;&quot;&gt;&lt;b&gt;sum_b[5] ? 31 : sum_b[4:0]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;font-size: 16px;&quot;&gt;(cand_b = min(sum_b, 31))&lt;/span&gt;&lt;/font&gt;" vertex="1">
           <mxGeometry height="122" width="258" x="530" y="418" as="geometry" />
         </mxCell>
         <mxCell id="a18" edge="1" parent="1" style="edgeStyle=none;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#355A78;jumpStyle=arc;jumpSize=8;fontSize=13;">

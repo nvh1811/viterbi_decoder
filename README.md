@@ -108,14 +108,17 @@ Viterbi_decoder/
 │   ├── blocks/                            # Đầu ra & báo cáo synthesis của 5 khối con
 │   └── flat/                              # Lưu kết quả synthesis Flat trước tối ưu để so sánh
 └── physical_design/
+    ├── viterbi_sdc.sdc                    # File ràng buộc thời gian SDC copy từ phần synthesis
+    ├── viterbi_netlis.v                   # Gate-level netlist mức Top (5 Hard Macro) từ phần synthesis
+    ├── viterbi.gds                        # File GDS thành quả cuối cùng (đã merge 5 Hard Macro)
+    ├── reports/                           # Báo cáo kết quả PPA & sign-off cuối cùng mức Top (Timing, Area, Power, DRC, Connectivity)
+    ├── outputs/                           # Đầu ra & DB checkpoint Innovus mức Top
     ├── run_top.sh                         # Script bash chạy luồng layout Top ghép 5 Hard Macro
     ├── scripts/
     │   ├── run_top.tcl                    # Script Innovus chạy layout Top ghép 5 Hard Macro
     │   └── viterbi_top_mmmc.view          # Cấu hình MMMC mức Top (5 Hard Macro)
     ├── blocks/                            # Môi trường, script (run_all.sh, run_block_common.tcl) & kết quả layout 5 khối con
     ├── macros/                            # 5 bộ Hard Macro đã xuất (lef/, lib/, gds/)
-    ├── outputs/                           # Đầu ra & DB checkpoint Innovus mức Top
-    ├── reports/                           # Báo cáo kết quả PPA cuối cùng mức Top
     └── flat/                              # Lưu kết quả layout Flat trước tối ưu để so sánh
 ```
 
