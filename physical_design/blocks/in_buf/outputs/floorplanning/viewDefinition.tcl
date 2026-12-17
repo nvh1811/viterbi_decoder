@@ -29,7 +29,7 @@ create_delay_corner -name min_delay\
    -rc_corner rccorners
 create_constraint_mode -name sdc_cons\
    -sdc_files\
-    [list ${::IMEX::dataVar}/mmmc/modes/sdc_cons/sdc_cons.sdc]
-create_analysis_view -name wc -constraint_mode sdc_cons -delay_corner max_delay -latency_file ${::IMEX::dataVar}/mmmc/views/wc/latency.sdc
-create_analysis_view -name bc -constraint_mode sdc_cons -delay_corner min_delay -latency_file ${::IMEX::dataVar}/mmmc/views/bc/latency.sdc
+    [list ${::IMEX::libVar}/mmmc/in_buf.sdc]
+create_analysis_view -name wc -constraint_mode sdc_cons -delay_corner max_delay
+create_analysis_view -name bc -constraint_mode sdc_cons -delay_corner min_delay
 set_analysis_view -setup [list wc] -hold [list bc]

@@ -13,7 +13,7 @@
 ::db::check_and_set_root_attr delaycal_eng_enablepreplacedflow false
 ::db::check_and_set_root_attr delaycal_ignore_net_load false
 ::db::check_and_set_root_attr design_top_routing_layer met3
-::db::check_and_set_root_attr extract_design_signature 161845691
+::db::check_and_set_root_attr extract_design_signature 138368445
 ::db::check_and_set_root_attr extract_rc_coupled true
 ::db::check_and_set_root_attr extract_rc_model_file ${::IMEX::libVar}/misc/rc_model.bin
 ::db::check_and_set_root_attr floorplan_bottom_row_site_index -1
@@ -43,7 +43,7 @@
 ::db::check_and_set_root_attr route_global_exp_timing_driven_std_delay 64.1
 ::db::check_and_set_root_attr route_global_exp_timing_driven_use_tif_timing_engine_for_import_design false
 ::db::check_and_set_root_attr route_si_effort high
-::db::check_and_set_root_attr route_special_via_connect_to_shape stripe
+::db::check_and_set_root_attr route_special_via_connect_to_shape {stripe ring}
 ::db::check_and_set_root_attr route_strict_honor_route_rule false
 ::db::check_and_set_root_attr route_with_si_driven true
 ::db::check_and_set_root_attr route_with_timing_driven true

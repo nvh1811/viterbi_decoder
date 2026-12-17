@@ -33,4 +33,3 @@ create_constraint_mode -name sdc_cons\
 create_analysis_view -name wc -constraint_mode sdc_cons -delay_corner max_delay -latency_file ${::IMEX::dataVar}/mmmc/views/wc/latency.sdc
 create_analysis_view -name bc -constraint_mode sdc_cons -delay_corner min_delay -latency_file ${::IMEX::dataVar}/mmmc/views/bc/latency.sdc
 set_analysis_view -setup [list wc] -hold [list bc]
-catch {set_interactive_constraint_mode [list sdc_cons] } 

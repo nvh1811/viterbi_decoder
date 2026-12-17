@@ -1,1 +1,1 @@
-/home/nvhiu18/viterbi_decoder/syn/blocks/trb/outputs/trb.sdc
+/home/nvhiu18/viterbi_decoder/synthesis/blocks/trb/outputs/trb.sdc

@@ -24,7 +24,7 @@ catch {setNanoRouteMode -quiet -route_detail_end_iteration "25"}
 catch {setNanoRouteMode -quiet -route_detail_fix_antenna true}
 catch {setNanoRouteMode -quiet -route_detail_use_lef_pin_taper_rule true}
 catch {setNanoRouteMode -quiet -route_detail_use_min_spacing_for_blockage auto}
-catch {setNanoRouteMode -quiet -extract_design_signature 69864503}
+catch {setNanoRouteMode -quiet -extract_design_signature 133922251}
 catch {setNanoRouteMode -quiet -extract_rc_model_file "${::IMEX::libVar}/misc/rc_model.bin"}
 catch {setNanoRouteMode -quiet -route_extract_third_party_compatible false}
 catch {setNanoRouteMode -quiet -route_global_exp_timing_driven_std_delay 64.100000}
@@ -35,11 +35,11 @@ catch {setNanoRouteMode -quiet -route_si_effort "high"}
 catch {setNanoRouteMode -quiet -route_strict_honor_route_rule "false"}
 catch {setNanoRouteMode -quiet -route_with_si_driven true}
 catch {setNanoRouteMode -quiet -route_with_timing_driven true}
-catch {setNanoRouteMode -quiet -timingEngine ".timing_file_20369.tif.gz"}
+catch {setNanoRouteMode -quiet -timingEngine ".timing_file_14019.tif.gz"}
 
 catch { setIlmMode -keepHighFanoutPorts true -keepLoopBack false -keepInstInSdc false -keepFlatten true }
 catch { setUsefulSkewMode -opt_skew_eco_route false }
-catch { setSrouteMode -viaConnectToShape stripe }
+catch { setSrouteMode -viaConnectToShape {stripe ring} }
 catch { setDelayCalMode -enable_hier_save_restore_flow false }
 catch { setDelayCalMode -enable_high_fanout true }
 catch { setDelayCalMode -enable_ideal_seq_async_pins false }

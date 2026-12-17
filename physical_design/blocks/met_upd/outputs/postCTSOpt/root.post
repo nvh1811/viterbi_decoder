@@ -32,5 +32,5 @@
 ::db::check_and_set_root_attr route_exp_design_mode_top_routing_layer 3
 ::db::check_and_set_root_attr route_extract_third_party_compatible false
 ::db::check_and_set_root_attr route_global_exp_timing_driven_std_delay 64.1
-::db::check_and_set_root_attr route_special_via_connect_to_shape stripe
+::db::check_and_set_root_attr route_special_via_connect_to_shape {stripe ring}
 ::db::check_and_set_root_attr write_def_stream_check_uncolored false
