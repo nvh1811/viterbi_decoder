@@ -26,7 +26,7 @@ if [ "${MODE}" != "layout" ]; then
     echo "=================================================================="
     (
         cd "${ROOT_DIR}/synthesis" || exit 1
-        genus -f synthesis.tcl
+        genus -batch -f synthesis.tcl
         rm -rf fv genus.cmd* genus.log* 2>/dev/null || true
     ) || exit 1
 fi

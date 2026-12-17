@@ -38,8 +38,8 @@ set_db syn_generic_effort high
 set_db syn_map_effort     high
 set_db syn_opt_effort     high
 
-syn_generic
-syn_map
+# viterbi_top la netlist structural chi gom 5 Hard Macro da map san (khong co glue logic RTL),
+# nen Genus da nhan la mapped -> chi chay syn_opt de toi uu timing/buffer giua 5 macro.
 syn_opt
 
 file mkdir reports
