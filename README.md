@@ -57,10 +57,13 @@ Viterbi_decoder/
 ├── coverage_html/                         # Báo cáo Code Coverage dạng HTML xuất từ UCDB
 ├── docs/
 │   ├── timing_diagram/                    # Sơ đồ timing WaveDrom (JSON/.txt) cho từng khối RTL và top-level
+│   ├── BTL_Nhóm 9_Layout_Ver1.pdf         # Báo cáo thiết kế vật lý phiên bản 1 (Flat)
 │   ├── Nhóm 9_Specs.pdf                   # Đặc tả thiết kế chi tiết top & các module con
 │   ├── Nhóm 9_Tim_hieu_thuat_toan.pdf     # Tài liệu tìm hiểu thuật toán & dự kiến thiết kế phần cứng
 │   ├── Nhóm 9_V_Plan.pdf                  # Kế hoạch kiểm chứng (Verification Plan) & phụ lục vector
 │   ├── Quy định thiết kế module và code.pdf
+│   ├── huong_dan_cac_buoc_layout.txt      # Ghi chú các bước chạy layout Flat trên Innovus
+│   ├── huong_dan_layout_macro.txt         # Hướng dẫn chạy luồng Hierarchical (5 Hard Macro)
 │   ├── Viterbi_decoder.drawio             # File sơ đồ thiết kế gốc (draw.io)
 │   ├── figures/                           # Các sơ đồ khối, FSM, Datapath, Trellis (.drawio.png)
 │   ├── waveform_png/                      # Hình ảnh waveform lý thuyết (.png)
@@ -68,8 +71,9 @@ Viterbi_decoder/
 ├── lef/                                   # Thư viện vật lý LEF SkyWater 130nm
 ├── lib/                                   # Thư viện timing Liberty SkyWater 130nm
 ├── qrc/                                   # File công nghệ trích xuất ký sinh RC phục vụ backend
+├── ref/                                   # Tài liệu & mẫu tham khảo của môn học
 ├── rtl/
-│   ├── in_buf.v                           # Module in_buf: chốt khung 16-bit (frm_reg) & MUX 8:1 xuất cặp bit met_upd_rx
+│   ├── in_buf.v                           # Module in_buf: thanh ghi dịch 16-bit (frm_reg), dịch trái 2-bit mỗi chu kỳ FORWARD xuất met_upd_rx
 │   ├── met_upd.v                          # Gồm 3 module: bmc, acs và met_upd (1 bmc + 4 acs + 4 thanh ghi PM 5-bit)
 │   ├── sur_mem.v                          # Module sur_mem: bộ nhớ 8x4 bit (ghi đồng bộ, đọc tổ hợp)
 │   ├── trb.v                              # Module trb: chọn PM min, truy vết 8 bước tạo work_reg & xuất output_data
@@ -104,14 +108,14 @@ Viterbi_decoder/
 │   ├── blocks/                            # Đầu ra & báo cáo synthesis của 5 khối con
 │   └── flat/                              # Lưu kết quả synthesis Flat trước tối ưu để so sánh
 └── physical_design/
-    ├── viterbi_sdc.sdc                    # File SDC copy từ synthesis/outputs/
-    ├── viterbi_netlis.v                   # File netlist copy từ synthesis/outputs/
-    ├── viterbi.gds                        # File GDS cuối cùng sau khi ghép 5 Hard Macro
-    ├── reports/                           # Báo cáo kết quả PPA cuối cùng mức Top
-    ├── outputs/                           # DB checkpoint Innovus mức Top
-    ├── scripts/viterbi_top_mmmc.view      # Cấu hình MMMC mức Top (5 Hard Macro)
-    ├── blocks/                            # Môi trường & kết quả layout 5 khối con
+    ├── run_top.sh                         # Script bash chạy luồng layout Top ghép 5 Hard Macro
+    ├── scripts/
+    │   ├── run_top.tcl                    # Script Innovus chạy layout Top ghép 5 Hard Macro
+    │   └── viterbi_top_mmmc.view          # Cấu hình MMMC mức Top (5 Hard Macro)
+    ├── blocks/                            # Môi trường, script (run_all.sh, run_block_common.tcl) & kết quả layout 5 khối con
     ├── macros/                            # 5 bộ Hard Macro đã xuất (lef/, lib/, gds/)
+    ├── outputs/                           # Đầu ra & DB checkpoint Innovus mức Top
+    ├── reports/                           # Báo cáo kết quả PPA cuối cùng mức Top
     └── flat/                              # Lưu kết quả layout Flat trước tối ưu để so sánh
 ```
 
