@@ -1,1 +1,0 @@
-/home/nvhiu18/viterbi_decoder/synthesis/blocks/met_upd/outputs/met_upd.sdc

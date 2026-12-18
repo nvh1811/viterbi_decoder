@@ -1,3 +1,4 @@
-    Hinst Name       Module Name          Inst Count           Total Area
-----------------------------------------------------------------------
-met_upd                                          252             3010.856
+    Hinst Name           Module Name          Inst Count           Total Area
+--------------------------------------------------------------------------
+met_upd                                              143             1700.629
+  RC_CG_DECLONE_HIER_INST RC_CG_MOD                     1               26.662

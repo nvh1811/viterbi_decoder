@@ -1,1 +1,0 @@
-/home/nvhiu18/viterbi_decoder/syn/outputs/viterbi_top.sdc

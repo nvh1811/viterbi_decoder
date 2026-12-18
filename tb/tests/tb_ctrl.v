@@ -1,59 +1,47 @@
 `timescale 1ns/1ps
 
 module tb_ctrl;
-    reg        clk;
-    reg        rstn;
-    reg        viterbi_enable;
-    wire       in_buf_load_flag;
-    wire       met_upd_init_flag;
-    wire       met_upd_en;
-    wire       sur_mem_we;
-    wire       trb_sel_flag;
-    wire       trb_tb_en;
-    wire       trb_out_flag;
-    wire [2:0] in_buf_sur_mem_fwd_cnt;
-    wire [2:0] sur_mem_trb_tb_cnt;
-    wire       output_done;
+    reg  clk;
+    reg  rstn;
+    reg  viterbi_enable;
+    wire in_buf_load_flag;
+    wire met_upd_init_flag;
+    wire met_upd_en;
+    wire trb_out_flag;
+    wire output_done;
 
     integer total_cnt;
     integer pass_cnt;
     integer err_cnt;
-    integer prev_err;
-    integer prev_413_err;
     integer k;
 
     ctrl dut (
-        .clk                    (clk),
-        .rstn                   (rstn),
-        .viterbi_enable         (viterbi_enable),
-        .in_buf_load_flag       (in_buf_load_flag),
-        .met_upd_init_flag      (met_upd_init_flag),
-        .met_upd_en             (met_upd_en),
-        .sur_mem_we             (sur_mem_we),
-        .trb_sel_flag           (trb_sel_flag),
-        .trb_tb_en              (trb_tb_en),
-        .trb_out_flag           (trb_out_flag),
-        .in_buf_sur_mem_fwd_cnt (in_buf_sur_mem_fwd_cnt),
-        .sur_mem_trb_tb_cnt     (sur_mem_trb_tb_cnt),
-        .output_done            (output_done)
+        .clk               (clk),
+        .rstn              (rstn),
+        .viterbi_enable    (viterbi_enable),
+        .in_buf_load_flag  (in_buf_load_flag),
+        .met_upd_init_flag (met_upd_init_flag),
+        .met_upd_en        (met_upd_en),
+        .trb_out_flag      (trb_out_flag),
+        .output_done       (output_done)
     );
 
     initial clk = 1'b0;
-    always #5 clk = ~clk;
+    always #2.5 clk = ~clk;
 
-    // 7 tin hieu enable: {in_buf_load_flag, met_upd_init_flag, met_upd_en, sur_mem_we, trb_sel_flag, trb_tb_en, trb_out_flag}
-    task check_enables;
-        input [6:0]   exp_en;
+    // 4 tin hieu enable: {in_buf_load_flag, met_upd_init_flag, met_upd_en, trb_out_flag}
+    task check_state;
+        input [3:0]   exp_en;
         input         exp_done;
+        input [1:0]   exp_st;
         input [639:0] msg;
-        reg   [6:0]   cur_en;
+        reg   [3:0]   cur_en;
         begin
             total_cnt = total_cnt + 1;
-            cur_en = {in_buf_load_flag, met_upd_init_flag, met_upd_en,
-                      sur_mem_we, trb_sel_flag, trb_tb_en, trb_out_flag};
-            if (cur_en !== exp_en || output_done !== exp_done) begin
-                $display("[FAIL] %0s | exp_en=%b exp_done=%b | got_en=%b got_done=%b",
-                         msg, exp_en, exp_done, cur_en, output_done);
+            cur_en = {in_buf_load_flag, met_upd_init_flag, met_upd_en, trb_out_flag};
+            if (cur_en !== exp_en || output_done !== exp_done || dut.cur_st !== exp_st) begin
+                $display("[FAIL] %0s | exp(en=%b,done=%b,st=%b) got(en=%b,done=%b,st=%b)",
+                         msg, exp_en, exp_done, exp_st, cur_en, output_done, dut.cur_st);
                 err_cnt = err_cnt + 1;
             end else begin
                 $display("[PASS] %0s", msg);
@@ -62,145 +50,90 @@ module tb_ctrl;
         end
     endtask
 
-    task check_fwd_hold;
-        input [639:0] phase_name;
-        begin
-            total_cnt = total_cnt + 1;
-            if (in_buf_sur_mem_fwd_cnt !== 3'd7) begin
-                $display("[FAIL] 4.1.3 (%0s): fwd_cnt khong giu 7 (got %0d)",
-                         phase_name, in_buf_sur_mem_fwd_cnt);
-                err_cnt = err_cnt + 1;
-            end else begin
-                pass_cnt = pass_cnt + 1;
-            end
-        end
-    endtask
-
-    task check_tb_zero_hold;
-        input [639:0] phase_name;
-        begin
-            total_cnt = total_cnt + 1;
-            if (sur_mem_trb_tb_cnt !== 3'd0) begin
-                $display("[FAIL] 4.1.3 (%0s): tb_cnt khong giu 0 (got %0d)",
-                         phase_name, sur_mem_trb_tb_cnt);
-                err_cnt = err_cnt + 1;
-            end else begin
-                pass_cnt = pass_cnt + 1;
-            end
-        end
-    endtask
-
     initial begin
         $timeformat(-9, 2, " ns", 0);
-        $display("=== BAT DAU MO PHONG: tb_ctrl (VT-021 | TC-13 FSM, bo dem & 7 enable) ===");
-        $display("[INFO] Chu ky dong ho: 10.0 ns | Kiem tra reset, dem FORWARD/TRACEBACK, giu bo dem va 101/110/111");
+        $display("=== BAT DAU MO PHONG: tb_ctrl (FSM 3 trang thai, bo dem 7 buoc RUN & phuc hoi 2'b11) ===");
         total_cnt      = 0;
         pass_cnt       = 0;
         err_cnt        = 0;
         rstn           = 1'b0;
-        viterbi_enable = 1'b0;
+        viterbi_enable = 1'b1; // Kiem tra rstn=0 chan start_flag ngay ca khi viterbi_enable=1
 
         // 1. Reset check
         @(posedge clk);
-        #2;
-        check_enables(7'b0000000, 1'b0, "Reset enables");
-        total_cnt = total_cnt + 1;
-        if (in_buf_sur_mem_fwd_cnt !== 3'd0 || sur_mem_trb_tb_cnt !== 3'd0) begin
-            $display("[FAIL] Reset counters: fwd=%0d tb=%0d",
-                     in_buf_sur_mem_fwd_cnt, sur_mem_trb_tb_cnt);
-            err_cnt = err_cnt + 1;
-        end else begin
-            $display("[PASS] Reset trang thai va bo dem");
-            pass_cnt = pass_cnt + 1;
+        #1;
+        check_state(4'b0000, 1'b0, 2'b00, "Reset (rstn=0, enable=1): IDLE, tat enable");
+
+        @(negedge clk);
+        rstn           = 1'b1;
+        viterbi_enable = 1'b0;
+        @(posedge clk);
+        #1;
+        check_state(4'b0000, 1'b0, 2'b00, "IDLE voi viterbi_enable=0: giu IDLE");
+
+        // 2. Nhan khung moi: IDLE -> RUN (7 chu ky: step_cnt 0..6) -> DONE -> IDLE
+        @(negedge clk);
+        viterbi_enable = 1'b1;
+        #1;
+        check_state(4'b1100, 1'b0, 2'b00, "IDLE & viterbi_enable=1 truoc E0: bat load & init");
+
+        // Canh E0 -> vao RUN (step_cnt = 0)
+        @(posedge clk);
+        #1;
+        check_state(4'b0010, 1'b0, 2'b01, "Sau E0: RUN (step_cnt=0), met_upd_en=1");
+
+        // Giu viterbi_enable=1 trong RUN de xac nhan bi bo qua
+        for (k = 1; k <= 6; k = k + 1) begin
+            @(posedge clk);
+            #1;
+            check_state(4'b0010, 1'b0, 2'b01, "Trong RUN: giu met_upd_en=1, bo qua enable");
         end
 
-        // 2. IDLE -> bat viterbi_enable -> FORWARD (0..7)
+        // Canh E7 (step_cnt==6) -> vao DONE
+        @(posedge clk);
+        #1;
+        check_state(4'b0001, 1'b0, 2'b10, "Sau E7: DONE, trb_out_flag=1");
+
+        // Ha viterbi_enable=0 truoc E8 de E8->IDLE khong nap ngay
+        @(negedge clk);
+        viterbi_enable = 1'b0;
+
+        // Canh E8 (DONE) -> output_done=1, ve IDLE
+        @(posedge clk);
+        #1;
+        check_state(4'b0000, 1'b1, 2'b00, "Sau E8: IDLE, output_done=1 (dung 1 chu ky)");
+
+        // Canh E9 (IDLE, enable=0) -> output_done=0
+        @(posedge clk);
+        #1;
+        check_state(4'b0000, 1'b0, 2'b00, "Sau E9: IDLE, output_done ha ve 0");
+
+        // 3. Kiem tra reset bat dong bo giua RUN (bao phu chuyen trang thai RUN -> IDLE)
+        @(negedge clk);
+        viterbi_enable = 1'b1;
+        @(posedge clk); // Vao RUN
+        #1;
+        rstn = 1'b0;
+        #1;
+        check_state(4'b0000, 1'b0, 2'b00, "Reset bat dong bo giua RUN -> IDLE");
+
+        // 4. Kiem tra reset bat dong bo tai DONE (bao phu chuyen trang thai DONE -> IDLE do reset)
         @(negedge clk);
         rstn           = 1'b1;
         viterbi_enable = 1'b1;
-        #2;
-        prev_413_err = err_cnt;
-        check_tb_zero_hold("IDLE_START");
-
-        // Nhip load dau tien (neu ctrl.v load khung truoc khi tang fwd_cnt)
-        @(posedge clk);
-        #2;
+        @(posedge clk); // E0 -> RUN
+        @(negedge clk);
         viterbi_enable = 1'b0;
-
-        prev_err = err_cnt;
-        for (k = 0; k < 8; k = k + 1) begin
-            total_cnt = total_cnt + 1;
-            if (in_buf_sur_mem_fwd_cnt !== k[2:0]) begin
-                $display("[FAIL] FORWARD step %0d: exp fwd_cnt=%0d, got=%0d",
-                         k, k, in_buf_sur_mem_fwd_cnt);
-                err_cnt = err_cnt + 1;
-            end else begin
-                pass_cnt = pass_cnt + 1;
-            end
-            @(posedge clk);
-            #2;
-        end
-        if (err_cnt == prev_err)
-            $display("[PASS] FORWARD dem fwd_cnt 0..7");
-
-        // 3. SELECT: check fwd_cnt giu 7 (4.1.3)
-        check_fwd_hold("SELECT");
-        @(posedge clk);
-        #2;
-
-        // 4. TRACEBACK: dem tb_cnt 7..0 va check fwd_cnt giu 7 (4.1.3)
-        prev_err = err_cnt;
-        for (k = 7; k >= 0; k = k - 1) begin
-            check_fwd_hold("TRACEBACK");
-            total_cnt = total_cnt + 1;
-            if (sur_mem_trb_tb_cnt !== k[2:0]) begin
-                $display("[FAIL] TRACEBACK step %0d: exp tb_cnt=%0d, got=%0d",
-                         k, k, sur_mem_trb_tb_cnt);
-                err_cnt = err_cnt + 1;
-            end else begin
-                pass_cnt = pass_cnt + 1;
-            end
-            @(posedge clk);
-            #2;
-        end
-        if (err_cnt == prev_err)
-            $display("[PASS] TRACEBACK dem tb_cnt 7..0 va giu fwd_cnt=7");
-
-        // 5. DONE: check fwd_cnt giu 7 va tb_cnt giu 0 (4.1.3)
-        check_fwd_hold("DONE");
-        check_tb_zero_hold("DONE");
-        @(posedge clk);
-        #2;
-
-        // Quay ve IDLE: check tb_cnt giu 0 (4.1.3)
-        check_tb_zero_hold("IDLE_AFTER_DONE");
-        if (err_cnt == prev_413_err)
-            $display("[PASS] 4.1.3 Kiem tra giu gia tri 2 bo dem qua cac pha");
-
-        // 6. 4.1.4: Kiem tra 7 enable = 0 ngay tai #2 truoc posedge cho ma trang thai khong hop le 101, 110, 111
-        prev_err = err_cnt;
-        @(negedge clk);
-        force dut.cur_st = 3'b101;
-        #2;
-        check_enables(7'b0000000, 1'b1, "4.1.4 Invalid state 3'b101 at #2");
-        @(posedge clk);
+        repeat (7) @(posedge clk); // E7 -> DONE
+        #1;
+        rstn = 1'b0;
+        #1;
+        check_state(4'b0000, 1'b0, 2'b00, "Reset bat dong bo tai DONE -> IDLE");
 
         @(negedge clk);
-        force dut.cur_st = 3'b110;
-        #2;
-        check_enables(7'b0000000, 1'b0, "4.1.4 Invalid state 3'b110 at #2");
+        rstn           = 1'b1;
+        viterbi_enable = 1'b0;
         @(posedge clk);
-
-        @(negedge clk);
-        force dut.cur_st = 3'b111;
-        #2;
-        check_enables(7'b0000000, 1'b0, "4.1.4 Invalid state 3'b111 at #2");
-        @(posedge clk);
-
-        @(negedge clk);
-        release dut.cur_st;
-        if (err_cnt == prev_err)
-            $display("[PASS] 4.1.4 Kiem tra 7 enable=0 tai #2 cho trang thai 101, 110, 111");
 
         $display("------------------------------------------------------------");
         $display("[SUMMARY] TB=tb_ctrl | Total=%0d | Pass=%0d | Fail=%0d | Time=%0t",

@@ -1,3 +1,4 @@
     Hinst Name       Module Name          Inst Count           Total Area
 ----------------------------------------------------------------------
-trb                                              130             1715.864
+trb                                               61              841.745
+  RC_CG_HIER_INST0   RC_CG_MOD                     1               26.662

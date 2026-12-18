@@ -1,1 +1,0 @@
-/home/nvhiu18/viterbi_decoder/synthesis/blocks/sur_mem/outputs/sur_mem.sdc

@@ -1,94 +1,102 @@
 `timescale 1ns/1ps
 
 module tb_sur_mem;
-    reg        clk;
-    reg        rstn;
-    reg        ctrl_we;
-    reg  [2:0] ctrl_fwd_cnt;
-    reg  [3:0] met_upd_dec;
-    reg  [2:0] ctrl_tb_cnt;
-    wire [3:0] trb_word;
+    reg         clk;
+    reg         ctrl_en;
+    reg  [3:0]  met_upd_dec;
+    wire [23:0] trb_hist;
 
     integer total_cnt;
     integer pass_cnt;
     integer err_cnt;
-    integer i;
-    reg [3:0] exp_mem [0:7];
+    integer step;
+
+    reg [5:0] ref_h00, ref_h01, ref_h10, ref_h11;
+    reg [5:0] nxt_h00, nxt_h01, nxt_h10, nxt_h11;
+    reg [3:0] dec_seq [0:7];
 
     sur_mem dut (
-        .clk          (clk),
-        .rstn         (rstn),
-        .ctrl_we      (ctrl_we),
-        .ctrl_fwd_cnt (ctrl_fwd_cnt),
-        .met_upd_dec  (met_upd_dec),
-        .ctrl_tb_cnt  (ctrl_tb_cnt),
-        .trb_word     (trb_word)
+        .clk         (clk),
+        .ctrl_en     (ctrl_en),
+        .met_upd_dec (met_upd_dec),
+        .trb_hist    (trb_hist)
     );
 
     initial clk = 1'b0;
-    always #5 clk = ~clk;
+    always #2.5 clk = ~clk;
+
+    task check_hist;
+        input [23:0]  exp_hist;
+        input [639:0] msg;
+        begin
+            total_cnt = total_cnt + 1;
+            if (trb_hist !== exp_hist) begin
+                $display("[FAIL] %0s | exp=0x%06h got=0x%06h", msg, exp_hist, trb_hist);
+                err_cnt = err_cnt + 1;
+            end else begin
+                $display("[PASS] %0s | trb_hist=0x%06h", msg, trb_hist);
+                pass_cnt = pass_cnt + 1;
+            end
+        end
+    endtask
 
     initial begin
         $timeformat(-9, 2, " ns", 0);
-        $display("=== BAT DAU MO PHONG: tb_sur_mem (VT-023 | Ghi dong bo & doc to hop 8x4-bit) ===");
-        $display("[INFO] Chu ky dong ho: 10.0 ns | Kiem tra khoa ghi khi reset, ghi 8 hang va doc nguoc 7..0");
-        total_cnt    = 0;
-        pass_cnt     = 0;
-        err_cnt      = 0;
-        rstn         = 1'b0;
-        ctrl_we      = 1'b1; // Thu bat we luc rstn=0 de phu nhanh if (rstn)
-        ctrl_fwd_cnt = 3'd0;
-        met_upd_dec  = 4'hF;
-        ctrl_tb_cnt  = 3'd0;
+        $display("=== BAT DAU MO PHONG: tb_sur_mem (Register-Exchange 4 x 6-bit) ===");
+        total_cnt   = 0;
+        pass_cnt    = 0;
+        err_cnt     = 0;
+        ctrl_en     = 1'b0;
+        met_upd_dec = 4'b0000;
 
-        // 1. Kiem tra khoa ghi khi rstn = 0
-        @(posedge clk);
-        #1;
-        total_cnt = total_cnt + 1;
-        if (trb_word === 4'hF) begin
-            $display("[FAIL] Reset (rstn=0): Khong duoc ghi du lieu moi khi reset");
-            err_cnt = err_cnt + 1;
-        end else begin
-            $display("[PASS] Reset (rstn=0): Khoa ghi du lieu thanh cong");
-            pass_cnt = pass_cnt + 1;
-        end
+        // 8 vector dec bao phu ca dec[i]=0 va dec[i]=1 cho ca 4 trang thai
+        dec_seq[0] = 4'b0000;
+        dec_seq[1] = 4'b1111;
+        dec_seq[2] = 4'b1010;
+        dec_seq[3] = 4'b0101;
+        dec_seq[4] = 4'b1100;
+        dec_seq[5] = 4'b0011;
+        dec_seq[6] = 4'b0110;
+        dec_seq[7] = 4'b1001;
 
-        // 2. Ghi dong bo 8 hang (ctrl_fwd_cnt = 0..7)
-        @(negedge clk);
-        rstn    = 1'b1;
-        ctrl_we = 1'b1;
-        for (i = 0; i < 8; i = i + 1) begin
-            ctrl_fwd_cnt = i[2:0];
-            met_upd_dec  = (4'hA + i[3:0]); // Mau du lieu khac nhau cho tung hang
-            exp_mem[i]   = (4'hA + i[3:0]);
+        ref_h00 = 6'd0; ref_h01 = 6'd0; ref_h10 = 6'd0; ref_h11 = 6'd0;
+
+        // 1. Chay 6 chu ky dau de day het gia tri X ban dau ra khoi 4 thanh ghi 6-bit
+        for (step = 0; step < 6; step = step + 1) begin
+            @(negedge clk);
+            ctrl_en     = 1'b1;
+            met_upd_dec = dec_seq[step];
             @(posedge clk);
             #1;
+            nxt_h00 = {met_upd_dec[0] ? ref_h01[4:0] : ref_h00[4:0], met_upd_dec[0]};
+            nxt_h01 = {met_upd_dec[1] ? ref_h11[4:0] : ref_h10[4:0], met_upd_dec[1]};
+            nxt_h10 = {met_upd_dec[2] ? ref_h01[4:0] : ref_h00[4:0], met_upd_dec[2]};
+            nxt_h11 = {met_upd_dec[3] ? ref_h11[4:0] : ref_h10[4:0], met_upd_dec[3]};
+            ref_h00 = nxt_h00; ref_h01 = nxt_h01; ref_h10 = nxt_h10; ref_h11 = nxt_h11;
         end
-        $display("[INFO] Da ghi dong bo 8 hang (ctrl_fwd_cnt = 0..7)");
+        check_hist({ref_h11, ref_h10, ref_h01, ref_h00}, "Sau 6 buoc dich dau: khong con X, khop ref");
 
-        // 3. Tat ctrl_we=0, thu ghi de va reset giua chung de kiem tra bao toan du lieu
+        // 2. Kiem tra Hold khi ctrl_en = 0
         @(negedge clk);
-        ctrl_we      = 1'b0;
-        ctrl_fwd_cnt = 3'd3;
-        met_upd_dec  = 4'h0;
+        ctrl_en     = 1'b0;
+        met_upd_dec = 4'b1111;
         @(posedge clk);
+        #1;
+        check_hist({ref_h11, ref_h10, ref_h01, ref_h00}, "Hold khi ctrl_en=0: giu nguyen trb_hist");
 
-        rstn = 1'b0; // Reset khong xoa mang 32 bit
-        @(posedge clk);
-        rstn = 1'b1;
-
-        // 4. Doc to hop nguoc tu hang 7 ve hang 0 (ctrl_tb_cnt = 7..0)
-        for (i = 7; i >= 0; i = i - 1) begin
-            ctrl_tb_cnt = i[2:0];
-            #2; // Doc to hop khong can doi clock
-            total_cnt = total_cnt + 1;
-            if (trb_word !== exp_mem[i]) begin
-                $display("[FAIL] Hang %0d: exp=%h, got=%h", i, exp_mem[i], trb_word);
-                err_cnt = err_cnt + 1;
-            end else begin
-                $display("[PASS] Doc to hop hang %0d dung: trb_word=%h", i, trb_word);
-                pass_cnt = pass_cnt + 1;
-            end
+        // 3. Chay them 2 buoc nua va kiem tra tung buoc
+        for (step = 6; step < 8; step = step + 1) begin
+            @(negedge clk);
+            ctrl_en     = 1'b1;
+            met_upd_dec = dec_seq[step];
+            @(posedge clk);
+            #1;
+            nxt_h00 = {met_upd_dec[0] ? ref_h01[4:0] : ref_h00[4:0], met_upd_dec[0]};
+            nxt_h01 = {met_upd_dec[1] ? ref_h11[4:0] : ref_h10[4:0], met_upd_dec[1]};
+            nxt_h10 = {met_upd_dec[2] ? ref_h01[4:0] : ref_h00[4:0], met_upd_dec[2]};
+            nxt_h11 = {met_upd_dec[3] ? ref_h11[4:0] : ref_h10[4:0], met_upd_dec[3]};
+            ref_h00 = nxt_h00; ref_h01 = nxt_h01; ref_h10 = nxt_h10; ref_h11 = nxt_h11;
+            check_hist({ref_h11, ref_h10, ref_h01, ref_h00}, "Trao doi thanh ghi dung theo dec[3:0]");
         end
 
         $display("------------------------------------------------------------");

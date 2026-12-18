@@ -8,12 +8,13 @@
 ::db::check_and_set_root_attr add_stripes_spacing_type edge_to_edge
 ::db::check_and_set_root_attr add_stripes_stacked_via_bottom_layer met1
 ::db::check_and_set_root_attr add_stripes_stacked_via_top_layer met4
+::db::check_and_set_root_attr assign_pins_edit_in_batch false
 ::db::check_and_set_root_attr delaycal_enable_high_fanout true
 ::db::check_and_set_root_attr delaycal_enable_ideal_seq_async_pins false
 ::db::check_and_set_root_attr delaycal_eng_enablepreplacedflow false
 ::db::check_and_set_root_attr delaycal_ignore_net_load false
 ::db::check_and_set_root_attr design_top_routing_layer met3
-::db::check_and_set_root_attr extract_design_signature 73897736
+::db::check_and_set_root_attr extract_design_signature 61456751
 ::db::check_and_set_root_attr extract_rc_coupled true
 ::db::check_and_set_root_attr extract_rc_model_file ${::IMEX::libVar}/misc/rc_model.bin
 ::db::check_and_set_root_attr floorplan_bottom_row_site_index -1

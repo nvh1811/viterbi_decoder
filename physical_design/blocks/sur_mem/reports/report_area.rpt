@@ -1,3 +1,4 @@
     Hinst Name       Module Name          Inst Count           Total Area
 ----------------------------------------------------------------------
-sur_mem                                          119             2071.987
+sur_mem                                           48             1207.390
+  RC_CG_HIER_INST0   RC_CG_MOD                     1               26.662

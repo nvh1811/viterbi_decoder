@@ -24,7 +24,7 @@ catch {setNanoRouteMode -quiet -route_detail_end_iteration "25"}
 catch {setNanoRouteMode -quiet -route_detail_fix_antenna true}
 catch {setNanoRouteMode -quiet -route_detail_use_lef_pin_taper_rule true}
 catch {setNanoRouteMode -quiet -route_detail_use_min_spacing_for_blockage auto}
-catch {setNanoRouteMode -quiet -extract_design_signature 25586895}
+catch {setNanoRouteMode -quiet -extract_design_signature 124045967}
 catch {setNanoRouteMode -quiet -extract_rc_model_file "${::IMEX::libVar}/misc/rc_model.bin"}
 catch {setNanoRouteMode -quiet -route_extract_third_party_compatible false}
 catch {setNanoRouteMode -quiet -route_global_exp_timing_driven_std_delay 64.100000}
@@ -35,7 +35,7 @@ catch {setNanoRouteMode -quiet -route_si_effort "high"}
 catch {setNanoRouteMode -quiet -route_strict_honor_route_rule "false"}
 catch {setNanoRouteMode -quiet -route_with_si_driven true}
 catch {setNanoRouteMode -quiet -route_with_timing_driven true}
-catch {setNanoRouteMode -quiet -timingEngine ".timing_file_19209.tif.gz"}
+catch {setNanoRouteMode -quiet -timingEngine ".timing_file_69219.tif.gz"}
 
 catch { setIlmMode -keepHighFanoutPorts true -keepLoopBack false -keepInstInSdc false -keepFlatten true }
 catch { setUsefulSkewMode -opt_skew_eco_route false }
@@ -48,6 +48,7 @@ catch { setDelayCalMode -engine aae }
 catch { setDelayCalMode -ignoreNetLoad false }
 catch { setDelayCalMode -SIAware true }
 catch { setDelayCalMode -socv_accuracy_mode low }
+catch { setPinAssignMode -pinEditInBatch false }
 catch { setImportMode -discardFloatingVNets false }
 catch { setImportMode -keepEmptyModule true }
 catch { setSIMode -separate_delta_delay_on_data true }

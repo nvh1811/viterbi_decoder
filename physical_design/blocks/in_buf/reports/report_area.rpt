@@ -1,3 +1,4 @@
     Hinst Name       Module Name          Inst Count           Total Area
 ----------------------------------------------------------------------
-in_buf                                            52              994.097
+in_buf                                            33              784.613
+  RC_CG_HIER_INST0   RC_CG_MOD                     1               30.470

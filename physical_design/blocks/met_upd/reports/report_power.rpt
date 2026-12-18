@@ -16,26 +16,28 @@ Starting SI iteration 1 using Infinite Timing Windows
 # Signoff Settings: SI On 
 #################################################################################
 AAE_INFO: 1 threads acquired from CTE.
-Start delay calculation (fullDC) (1 T). (MEM=2740.06)
+Start delay calculation (fullDC) (1 T). (MEM=2679.49)
+**WARN: (IMPESI-2017):	There is no coupling capacitance found in the design. Use 'set_db delaycal_enable_si false' to perform base delay analysis. SI analysis requires the parasitics database to contain coupling capacitance. To perform SI analysis, use 'set_db extract_rc_coupled true' prior to extraction or load a SPEF with coupling capacitance and re-run. If the design is small and does not have any coupling, this message can be ignored.
 *** Calculating scaling factor for max_timing libraries using the default operating condition of each library.
-Total number of fetched objects 280
+Total number of fetched objects 164
 AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
-AAE_INFO-618: Total number of nets in the design is 282,  100.0 percent of the nets selected for SI analysis
-End delay calculation. (MEM=2753.08 CPU=0:00:00.1 REAL=0:00:00.0)
-End delay calculation (fullDC). (MEM=2753.08 CPU=0:00:00.1 REAL=0:00:00.0)
-Save waveform /home/nvhiu18/viterbi_decoder/physical_design/blocks/met_upd/innovus_temp_14019_1dc43011-5ba2-47a1-835b-f6f8900e3f53_localhost.localdomain_nvhiu18_C9xmTI/.AAE_bwsSf3/.AAE_14019_1dc43011-5ba2-47a1-835b-f6f8900e3f53/waveform.data...
-Loading CTE timing window with TwFlowType 0...(CPU = 0:00:00.0, REAL = 0:00:00.0, MEM = 2753.0M)
+AAE_INFO-618: Total number of nets in the design is 165,  99.4 percent of the nets selected for SI analysis
+End delay calculation. (MEM=2692.02 CPU=0:00:00.0 REAL=0:00:00.0)
+End delay calculation (fullDC). (MEM=2692.02 CPU=0:00:00.0 REAL=0:00:00.0)
+Save waveform /mnt/hgfs/Viterbi_decoder_1/physical_design/blocks/met_upd/innovus_temp_65242_36471e0b-47f2-427f-a683-b8440bd8f7c3_localhost.localdomain_nvhiu18_c2BZp3/.AAE_h2IwRW/.AAE_65242_36471e0b-47f2-427f-a683-b8440bd8f7c3/waveform.data...
+Loading CTE timing window with TwFlowType 0...(CPU = 0:00:00.0, REAL = 0:00:00.0, MEM = 2692.0M)
 Add other clocks and setupCteToAAEClockMapping during iter 1
-Loading CTE timing window is completed (CPU = 0:00:00.0, REAL = 0:00:00.0, MEM = 2753.1M)
+Loading CTE timing window is completed (CPU = 0:00:00.0, REAL = 0:00:00.0, MEM = 2692.0M)
 Starting SI iteration 2
-Start delay calculation (fullDC) (1 T). (MEM=2756.62)
-Glitch Analysis: View wc -- Total Number of Nets Skipped = 14. 
-Glitch Analysis: View wc -- Total Number of Nets Analyzed = 280. 
-Total number of fetched objects 280
+Start delay calculation (fullDC) (1 T). (MEM=2695.28)
+**WARN: (IMPESI-2017):	There is no coupling capacitance found in the design. Use 'set_db delaycal_enable_si false' to perform base delay analysis. SI analysis requires the parasitics database to contain coupling capacitance. To perform SI analysis, use 'set_db extract_rc_coupled true' prior to extraction or load a SPEF with coupling capacitance and re-run. If the design is small and does not have any coupling, this message can be ignored.
+Glitch Analysis: View wc -- Total Number of Nets Skipped = 0. 
+Glitch Analysis: View wc -- Total Number of Nets Analyzed = 164. 
+Total number of fetched objects 164
 AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
-AAE_INFO-618: Total number of nets in the design is 282,  6.0 percent of the nets selected for SI analysis
-End delay calculation. (MEM=2760.2 CPU=0:00:00.0 REAL=0:00:00.0)
-End delay calculation (fullDC). (MEM=2760.2 CPU=0:00:00.0 REAL=0:00:00.0)
+AAE_INFO-618: Total number of nets in the design is 165,  1.2 percent of the nets selected for SI analysis
+End delay calculation. (MEM=2695.73 CPU=0:00:00.0 REAL=0:00:00.0)
+End delay calculation (fullDC). (MEM=2695.73 CPU=0:00:00.0 REAL=0:00:00.0)
 Load RC corner of view wc
 
 Begin Power Analysis
@@ -45,52 +47,52 @@ Begin Power Analysis
 
 Begin Processing Timing Library for Power Calculation
 
-Ended Processing Timing Library for Power Calculation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2756.01MB/5676.00MB/2875.40MB)
+Ended Processing Timing Library for Power Calculation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2694.87MB/5598.55MB/2712.62MB)
 
 
 
 Begin Processing Power Net/Grid for Power Calculation
 
-Ended Processing Power Net/Grid for Power Calculation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2756.04MB/5676.00MB/2875.40MB)
+Ended Processing Power Net/Grid for Power Calculation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2694.89MB/5598.55MB/2712.62MB)
 
 Begin Processing Timing Window Data for Power Calculation
 
-clk(200MHz) CK: assigning clock clk to net clk
-Ended Processing Timing Window Data for Power Calculation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2756.14MB/5676.00MB/2875.40MB)
+clk(250MHz) CK: assigning clock clk to net clk
+Ended Processing Timing Window Data for Power Calculation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2695.00MB/5598.55MB/2712.62MB)
 
 Begin Processing User Attributes
 
-Ended Processing User Attributes: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2756.23MB/5676.00MB/2875.40MB)
+Ended Processing User Attributes: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2695.09MB/5598.55MB/2712.62MB)
 
 Begin Processing Signal Activity
 
 
 Starting Levelizing
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT)
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 10%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 20%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 30%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 40%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 50%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 60%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 70%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 80%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 90%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT)
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 10%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 20%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 30%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 40%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 50%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 60%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 70%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 80%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 90%
 
 Finished Levelizing
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT)
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT)
 
 Starting Activity Propagation
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT)
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT)
 ** INFO:  (VOLTUS_POWR-1356): No default input activity has been set. Defaulting to 0.2.
 Use 'set_default_switching_activity -input_activity' command to change the default activity value.
 
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 10%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 20%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 10%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 20%
 
 Finished Activity Propagation
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT)
-Ended Processing Signal Activity: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2756.47MB/5676.00MB/2875.40MB)
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT)
+Ended Processing Signal Activity: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2695.34MB/5598.55MB/2712.62MB)
 
 Begin Power Computation
 
@@ -103,42 +105,42 @@ Begin Power Computation
 
 
 Starting Calculating power
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT)
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT)
  ... Calculating switching power
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 10%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 20%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 30%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 40%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 50%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 10%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 20%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 30%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 40%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 50%
  ... Calculating internal and leakage power
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 60%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 70%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 80%
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT): 90%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 60%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 70%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 80%
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT): 90%
 
 Finished Calculating power
-2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT)
+2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT)
       # of MSMV cell(s) missing power_level: 0
-Ended Power Computation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2757.30MB/5676.00MB/2875.40MB)
+Ended Power Computation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2695.85MB/5598.55MB/2712.62MB)
 
 Begin Processing User Attributes
 
 Begin Processing set_power
 Ended Processing set_power: (cpu=0:00:00, real=0:00:00,
-mem(process/total/peak)=2757.31MB/5676.00MB/2875.40MB)
-Ended Processing User Attributes: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2757.36MB/5676.00MB/2875.40MB)
+mem(process/total/peak)=2695.85MB/5598.55MB/2712.62MB)
+Ended Processing User Attributes: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2695.90MB/5598.55MB/2712.62MB)
 
-Ended Power Analysis: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2757.36MB/5676.00MB/2875.40MB)
+Ended Power Analysis: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2695.90MB/5598.55MB/2712.62MB)
 
 Begin Boundary Leakage Calculation
 Ended Boundary Leakage Calculation: (cpu=0:00:00, real=0:00:00,
-mem(process/total/peak)=2757.43MB/5676.00MB/2875.40MB)
+mem(process/total/peak)=2695.97MB/5598.55MB/2712.62MB)
 Begin Static Power Report Generation
 *----------------------------------------------------------------------------------------
 *	Innovus 23.37-s090_1 (64bit) 02/09/2026 16:09 (Linux 3.10.0-693.el7.x86_64)
 *	
 *
-* 	Date & Time:	2026-Dec-17 10:52:08 (2026-Dec-17 03:52:08 GMT)
+* 	Date & Time:	2026-Dec-18 12:43:15 (2026-Dec-18 05:43:15 GMT)
 *
 *----------------------------------------------------------------------------------------
 *
@@ -180,39 +182,53 @@ Begin Static Power Report Generation
 
 Total Power
 -----------------------------------------------------------------------------------------
-Total Internal Power:        0.24299277 	   54.6455%
-Total Switching Power:       0.20139176 	   45.2901%
-Total Leakage Power:         0.00028642 	    0.0644%
-Total Power:                 0.44467096
+Total Internal Power:        0.19763734 	   65.4218%
+Total Switching Power:       0.10425867 	   34.5116%
+Total Leakage Power:         0.00020114 	    0.0666%
+Total Power:                 0.30209715
 -----------------------------------------------------------------------------------------
 
 
 Group                           Internal   Switching     Leakage       Total  Percentage 
                                 Power      Power         Power         Power  (%)        
 -----------------------------------------------------------------------------------------
-Sequential                        0.1575     0.03255   0.0001397      0.1902       42.76
+Sequential                       0.09421    0.006723   8.026e-05       0.101       33.44
 Macro                                  0           0           0           0           0
 IO                                     0           0           0           0           0
-Combinational                    0.08552      0.1688   0.0001467      0.2545       57.24
-Clock (Combinational)                  0           0           0           0           0
-Clock (Sequential)                     0           0           0           0           0
+Combinational                    0.07164     0.08299   0.0001133      0.1547       51.22
+Clock (Combinational)            0.01872     0.01149   2.785e-06     0.03021       9.999
+Clock (Sequential)               0.01307    0.003053     4.8e-06     0.01613        5.34
 -----------------------------------------------------------------------------------------
-Total                              0.243      0.2014   0.0002864      0.4447         100
+Total                             0.1976      0.1043   0.0002011      0.3021         100
 -----------------------------------------------------------------------------------------
 
 
 Rail                  Voltage   Internal   Switching     Leakage       Total  Percentage 
                                 Power      Power         Power         Power  (%)        
 -----------------------------------------------------------------------------------------
-VDD                      1.62      0.243      0.2014   0.0002864      0.4447         100
+VDD                      1.62     0.1976      0.1043   0.0002011      0.3021         100
+
+
+Clock                           Internal   Switching     Leakage       Total  Percentage 
+                                Power      Power         Power         Power  (%)        
+-----------------------------------------------------------------------------------------
+clk                              0.03179     0.01454   7.584e-06     0.04634       15.34
+-----------------------------------------------------------------------------------------
+Total                            0.03179     0.01454   7.584e-06     0.04634       15.34
+-----------------------------------------------------------------------------------------
+Clock: clk
+Clock Period: 0.004000 usec 
+Clock Toggle Rate:   500.0000 Mhz 
+Clock Static Probability:  0.5000
+  
  
  
 -----------------------------------------------------------------------------------------
 *	Power Distribution Summary: 
-*              Highest Average Power:               pm00_reg[3] (DFFSX1):          0.01034
-*              Highest Leakage Power:               pm00_reg[1] (DFFSX1):        7.134e-06
-*                Total Cap:      2.93835e-12 F
-*                Total instances in design:   252
+*              Highest Average Power:       CTS_ccl_a_buf_00001 (CLKBUFX8):          0.03021
+*              Highest Leakage Power:               pm01_reg[1] (DFFX1):        6.764e-06
+*                Total Cap:      9.26917e-13 F
+*                Total instances in design:   143
 *                Total instances in design with no power:     0
 *                Total instances in design with no activty:     0
 
@@ -222,5 +238,5 @@ VDD                      1.62      0.243      0.2014   0.0002864      0.4447    
 ** INFO:  (VOLTUS_POWR-3465): There are 0 decaps and 0 fillers in the design
 
 Ended Static Power Report Generation: (cpu=0:00:00, real=0:00:00,
-mem(process/total/peak)=2757.65MB/5676.00MB/2875.40MB)
+mem(process/total/peak)=2696.20MB/5598.55MB/2712.62MB)
 

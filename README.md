@@ -12,13 +12,14 @@ Dự án thiết kế RTL, xây dựng kịch bản kiểm chứng (Verification
   - Constraint Length: `K = 3` ($2^{K-1} = 4$ trạng thái: `00`, `01`, `10`, `11`, quy ước $s_1s_0 \rightarrow \{u, s_1\}$).
   - Coding Rate: `R = 1/2`.
   - Đa thức sinh: $g_1(x) = x^2 + x + 1$ (`111`), $g_2(x) = x^2 + 1$ (`101`).
-- **Độ rộng dữ liệu & bộ nhớ:**
+- **Độ rộng dữ liệu & bộ nhớ (Phiên bản v3 tối ưu PPA):**
   - Branch Metric (`BM`): 2 bit (`0..2`).
-  - Path Metric (`PM`): 5 bit (`MAX_VAL = 31`, cộng 6-bit không dấu và bão hòa tại `31`). Khi nhận khung mới khởi tạo `(pm00, pm01, pm10, pm11) = (0, 31, 31, 31)`; khi reset `rstn = 0` đặt cả 4 thanh ghi về `31`.
-  - Survivor Memory (`sur_mem`): ma trận `8 × 4` bit (`32` Flip-Flop), ghi đồng bộ ở pha `FORWARD` và đọc tổ hợp ở pha `TRACEBACK`.
+  - Path Metric (`PM`): **3 bit không tràn** (`0..7`, cực đại hợp lệ `≤ 5` đã chứng minh vét cạn trên toàn bộ `65,536/65,536` tổ hợp đầu vào 16-bit → không cần mạch bão hòa). Khi nhận khung mới, cặp bit đầu `input_data[15:14]` được xử lý trực tiếp ngay bước 0 để khởi tạo `(pm00, pm01, pm10, pm11) = (bm00, 5, bm11, 5)`.
+  - Survivor Memory (`sur_mem`): kiến trúc **Register-Exchange `4 × 6` bit** (`24` Flip-Flop, không cần reset bất đồng bộ). Với `K = 3`, 2 bit mới nhất `{u7, u8}` luôn nằm sẵn trong chỉ số trạng thái `{s0, s1}` nên chỉ cần lưu 6 bit lịch sử cũ hơn.
+  - Tổng số Flip-Flop toàn chip: **64 FF** (giảm 33.3% so với 96 FF của bản cơ sở), trong đó **58/58 FF datapath** được tích hợp **Clock Gating (`ICGX*`)**.
 - **Quy tắc xử lý hòa (Tie-breaking):**
   - Tại khối `acs`: nếu hai ứng viên có cùng metric thì ưu tiên nhánh A (`met_upd_dec = 0`).
-  - Tại pha `SELECT` (khối `trb`): chọn trạng thái có PM nhỏ nhất; nếu hòa thì ưu tiên theo thứ tự `00 → 01 → 10 → 11`.
+  - Tại khối `trb`: cây so sánh song song 2 tầng chọn trạng thái có PM nhỏ nhất; nếu hòa thì ưu tiên theo thứ tự `00 → 01 → 10 → 11`, đồng thời MUX lấy 6 bit lịch sử + ghép 2 bit trạng thái xuất `output_data` trong đúng 1 chu kỳ.
 - **Giao diện cổng của `viterbi_top`:**
 
   | Tín hiệu | Chiều | Độ rộng | Mô tả |
@@ -30,10 +31,14 @@ Dự án thiết kế RTL, xây dựng kịch bản kiểm chứng (Verification
   | `output_data` | Output | 8 | Bản tin gốc 8-bit được giải mã khôi phục (giữ nguyên kết quả cũ đến lần hoàn thành tiếp theo hoặc reset). |
   | `output_done` | Output | 1 | Cờ báo hoàn thành, phát xung mức `1` trong đúng **1 chu kỳ clock** ngay sau cạnh xử lý `DONE`. |
 
-- **Thời gian xử lý (Timing):**
-  - **Độ trễ (Latency):** Đúng **18 chu kỳ clock** từ cạnh lên nhận khung hợp lệ (`E0`: `IDLE` & `viterbi_enable = 1`) đến cạnh chốt `output_data` và phát `output_done = 1` (`E18`: kết thúc `DONE`), gồm: `8` chu kỳ `FORWARD` + `1` chu kỳ `SELECT` + `8` chu kỳ `TRACEBACK` + `1` chu kỳ `DONE`.
-  - **Khoảng cách nhận khung tối thiểu:** **19 chu kỳ clock** (khung tiếp theo được nhận sớm nhất tại cạnh `E19` khi FSM đã trở về `IDLE`).
-- **Chỉ tiêu PPA mục tiêu (theo Spec):** Tần số tối thiểu `200 MHz`, Diện tích tối đa `7000 µm²`, Công suất tối đa `1.5 mW`.
+- **Thời gian xử lý (Timing — Phiên bản v3):**
+  - **Độ trễ (Latency):** Đúng **8 chu kỳ clock** từ cạnh lên nhận khung hợp lệ (`E0`: `IDLE` & `viterbi_enable = 1`, thực hiện luôn bước 0) đến cạnh chốt `output_data` và phát `output_done = 1` (`E8`: kết thúc `DONE`), gồm: `7` chu kỳ `RUN` (`step_cnt = 0..6`) + `1` chu kỳ `DONE`.
+  - **Khoảng cách nhận khung tối thiểu:** **9 chu kỳ clock** (khung tiếp theo được nhận sớm nhất tại cạnh `E9` khi FSM đã trở về `IDLE`).
+- **Kết quả PPA đạt được (Phiên bản v3 — 5 Hard Macro, SkyWater 130nm `ss_1.62_125`, OCV + SI On):**
+  - **Tần số:** **250 MHz** (`T = 4.0 ns`, **Setup Slack = `+0.075 ns`**) — vượt yêu cầu `≥ 200 MHz` ✅
+  - **Diện tích Top:** **`6,656.513 µm²`** (5 Hard Macro = `6,624.1 µm²` + 3 buffer Top = `32.4 µm²`) — đạt `≤ 7,000 µm²` ✅
+  - **Tổng công suất:** **`1.223 mW`** (`0.940 mW` 5 Macro + `0.283 mW` Top) — đạt `≤ 1.5 mW` ✅
+  - **Sign-off & Verification:** **0 DRC**, **0 Connectivity**, **0 Innovus Error**, **65,536/65,536 exhaustive + 1,025/1,025 `data_file` PASS**, **100.00% Code Coverage**. Chi tiết so sánh `v1 → v2 → v3` xem tại [docs/PPA_Comparison_v1_v2_v3.md](docs/PPA_Comparison_v1_v2_v3.md).
 
 ---
 
@@ -56,13 +61,12 @@ Viterbi_decoder/
 ├── cov_store/                             # Dữ liệu coverage (.ucdb) từng bài test, bản merge & báo cáo text
 ├── coverage_html/                         # Báo cáo Code Coverage dạng HTML xuất từ UCDB
 ├── docs/
+│   ├── PPA_Comparison_v1_v2_v3.md         # Bảng tổng hợp so sánh PPA thực nghiệm v1 -> v2 -> v3
 │   ├── timing_diagram/                    # Sơ đồ timing WaveDrom (JSON/.txt) cho từng khối RTL và top-level
-│   ├── BTL_Nhóm 9_Layout_Ver1.pdf         # Báo cáo thiết kế vật lý phiên bản 1 (Flat)
-│   ├── Nhóm 9_Specs.pdf                   # Đặc tả thiết kế chi tiết top & các module con
+│   ├── Nhóm 9_Specs_v1.0.pdf / v1.1 / v2.0 # Đặc tả thiết kế qua các phiên bản
 │   ├── Nhóm 9_Tim_hieu_thuat_toan.pdf     # Tài liệu tìm hiểu thuật toán & dự kiến thiết kế phần cứng
-│   ├── Nhóm 9_V_Plan.pdf                  # Kế hoạch kiểm chứng (Verification Plan) & phụ lục vector
+│   ├── Nhóm 9_V_Plan.xlsx / V_Plan_Docs.pdf # Kế hoạch kiểm chứng (Verification Plan)
 │   ├── Quy định thiết kế module và code.pdf
-│   ├── huong_dan_cac_buoc_layout.txt      # Ghi chú các bước chạy layout Flat trên Innovus
 │   ├── huong_dan_layout_macro.txt         # Hướng dẫn chạy luồng Hierarchical (5 Hard Macro)
 │   ├── Viterbi_decoder.drawio             # File sơ đồ thiết kế gốc (draw.io)
 │   ├── figures/                           # Các sơ đồ khối, FSM, Datapath, Trellis (.drawio.png)
@@ -72,13 +76,13 @@ Viterbi_decoder/
 ├── lib/                                   # Thư viện timing Liberty SkyWater 130nm
 ├── qrc/                                   # File công nghệ trích xuất ký sinh RC phục vụ backend
 ├── ref/                                   # Tài liệu & mẫu tham khảo của môn học
-├── rtl/
-│   ├── in_buf.v                           # Module in_buf: thanh ghi dịch 16-bit (frm_reg), dịch trái 2-bit mỗi chu kỳ FORWARD xuất met_upd_rx
-│   ├── met_upd.v                          # Gồm 3 module: bmc, acs và met_upd (1 bmc + 4 acs + 4 thanh ghi PM 5-bit)
-│   ├── sur_mem.v                          # Module sur_mem: bộ nhớ 8x4 bit (ghi đồng bộ, đọc tổ hợp)
-│   ├── trb.v                              # Module trb: chọn PM min, truy vết 8 bước tạo work_reg & xuất output_data
-│   ├── ctrl.v                             # Module ctrl: FSM 5 trạng thái + tự phục hồi lỗi (101/110/111), bộ đếm & 7 enable
-│   └── viterbi_top.v                      # Module viterbi_top: top-level kết nối 5 khối chức năng
+├── rtl/                                   # [v3 - Final] 6 file RTL tối ưu PPA (64 FF)
+│   ├── in_buf.v                           # Thanh ghi dịch 14-bit (input_data[13:0]), dịch trái 2-bit/nhịp RUN
+│   ├── met_upd.v                          # Gồm bmc + 4 acs (3-bit không tràn) + 4 thanh ghi PM 3-bit
+│   ├── sur_mem.v                          # Bộ nhớ survivor Register-Exchange 4x6 bit (24 FF)
+│   ├── trb.v                              # Cây so sánh min-PM song song + MUX 6-bit + thanh ghi output_data 8-bit
+│   ├── ctrl.v                             # FSM 3 trạng thái (IDLE/RUN/DONE, tự phục hồi 2'b11 -> IDLE) + bộ đếm 3-bit
+│   └── viterbi_top.v                      # Top-level kết nối 5 khối chức năng (giữ nguyên 6 cổng chuẩn)
 ├── sim/
 │   ├── filelist.f                         # Danh sách đường dẫn tương đối tới 6 file RTL và 8 file testbench
 │   ├── Makefile                           # Script tự động chạy mô phỏng, unit test, GUI và Code Coverage
@@ -87,39 +91,40 @@ Viterbi_decoder/
 │   └── work/                              # Thư viện biên dịch tạm của QuestaSim
 ├── tb/
 │   ├── tb_top/
-│   │   └── tb_viterbi_top.v               # [024] Testbench Top (chạy 1025 vector từ tb/data_file/)
+│   │   └── tb_viterbi_top.v               # [024] Testbench Top (1,025 vector data_file + vét cạn 65,536 đầu vào 16-bit)
 │   ├── sva/                               # Thư mục SystemVerilog Assertions (nếu bổ sung)
 │   ├── tests/
 │   │   ├── tb_in_buf.v                    # [021] Unit test cho in_buf
-│   │   ├── tb_ctrl.v                      # [021] Unit test cho ctrl & FSM (gồm phục hồi 101/110/111)
+│   │   ├── tb_ctrl.v                      # [021] Unit test cho ctrl & FSM
 │   │   ├── tb_bmc.v                       # [022] Unit test cho bmc
-│   │   ├── tb_acs.v                       # [022] Unit test vét cạn 9216 tổ hợp cho acs
+│   │   ├── tb_acs.v                       # [022] Unit test vét cạn cho acs 3-bit
 │   │   ├── tb_met_upd.v                   # [022] Unit test cho met_upd
-│   │   ├── tb_sur_mem.v                   # [023] Unit test cho sur_mem
+│   │   ├── tb_sur_mem.v                   # [023] Unit test cho sur_mem Register-Exchange
 │   │   └── tb_trb.v                       # [023] Unit test cho trb
 │   └── data_file/
 │       ├── input.txt                      # 1025 dòng khung 16-bit nhị phân
 │       └── output.txt                     # 1025 dòng bản tin 8-bit nhị phân chuẩn
-├── synthesis/
-│   ├── synthesis.tcl                      # Script Genus tổng hợp Top ghép 5 Hard Macro (bản chính)
+├── synthesis/                             # [v3 - Final] Genus 250 MHz + Clock Gating (ICGX*)
+│   ├── synthesis.tcl                      # Script Genus tổng hợp Top ghép 5 Hard Macro
 │   ├── outputs/                           # Đầu ra sau synthesis Top (viterbi_top_netlist.v, viterbi_top.sdc)
 │   ├── reports/                           # Báo cáo sau synthesis Top (area, power, timing, qor)
 │   ├── scripts/genus_blocks.tcl           # Script tổng hợp 5 khối con
-│   ├── blocks/                            # Đầu ra & báo cáo synthesis của 5 khối con
-│   └── flat/                              # Lưu kết quả synthesis Flat trước tối ưu để so sánh
-└── physical_design/
-    ├── viterbi_sdc.sdc                    # File ràng buộc thời gian SDC copy từ phần synthesis
-    ├── viterbi_netlis.v                   # Gate-level netlist mức Top (5 Hard Macro) từ phần synthesis
-    ├── viterbi.gds                        # File GDS thành quả cuối cùng (đã merge 5 Hard Macro)
-    ├── reports/                           # Báo cáo kết quả PPA & sign-off cuối cùng mức Top (Timing, Area, Power, DRC, Connectivity)
-    ├── outputs/                           # Đầu ra & DB checkpoint Innovus mức Top
-    ├── run_top.sh                         # Script bash chạy luồng layout Top ghép 5 Hard Macro
-    ├── scripts/
-    │   ├── run_top.tcl                    # Script Innovus chạy layout Top ghép 5 Hard Macro
-    │   └── viterbi_top_mmmc.view          # Cấu hình MMMC mức Top (5 Hard Macro)
-    ├── blocks/                            # Môi trường, script (run_all.sh, run_block_common.tcl) & kết quả layout 5 khối con
-    ├── macros/                            # 5 bộ Hard Macro đã xuất (lef/, lib/, gds/)
-    └── flat/                              # Lưu kết quả layout Flat trước tối ưu để so sánh
+│   └── blocks/                            # Đầu ra & báo cáo synthesis của 5 khối con
+├── physical_design/                       # [v3 - Final] Innovus 5 Hard Macro (6,656.5 um2, 0 DRC, 0 Error)
+│   ├── viterbi_sdc.sdc                    # File ràng buộc thời gian SDC copy từ phần synthesis
+│   ├── viterbi_netlis.v                   # Gate-level netlist mức Top (5 Hard Macro) từ phần synthesis
+│   ├── viterbi.gds                        # File GDS thành quả cuối cùng (509 KB, đã merge 5 Hard Macro)
+│   ├── reports/                           # Báo cáo PPA, sign-off (0 DRC, 0 Conn, 0 Error) & layout_top.png
+│   ├── outputs/                           # DB checkpoint Innovus mức Top
+│   ├── run_top.sh                         # Script bash tự động chạy layout Top (qua /tmp -> 0 error)
+│   ├── scripts/
+│   │   ├── run_top.tcl                    # Script Innovus chạy layout Top ghép 5 Hard Macro
+│   │   └── viterbi_top_mmmc.view          # Cấu hình MMMC mức Top (5 Hard Macro)
+│   ├── blocks/                            # Môi trường, script (run_all.sh, run_block_common.tcl) & kết quả layout 5 khối con
+│   └── macros/                            # 5 bộ Hard Macro đã xuất (lef/, lib/, gds/)
+└── versions/                              # Lưu trữ đầy đủ RTL, Testbench & kết quả đối chứng v1, v2
+    ├── v1_flat/                           # Bản v1 (Flat, RTL gốc commit 480d12b): rtl/, tb/, constraints/, synthesis_reports/, layout_reports/
+    └── v2_macro/                          # Bản v2 (5 Hard Macro, RTL cũ commit bae0a1f): rtl/, tb/, constraints/, synthesis_reports/, layout_reports/
 ```
 
 ---

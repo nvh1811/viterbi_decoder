@@ -7,6 +7,7 @@
 ::db::check_and_set_root_attr add_stripes_spacing_type edge_to_edge
 ::db::check_and_set_root_attr add_stripes_stacked_via_bottom_layer met1
 ::db::check_and_set_root_attr add_stripes_stacked_via_top_layer met4
+::db::check_and_set_root_attr assign_pins_edit_in_batch false
 ::db::check_and_set_root_attr floorplan_bottom_row_site_index -1
 ::db::check_and_set_root_attr floorplan_default_tech_site CoreSite
 ::db::check_and_set_root_attr floorplan_first_row_site_index 0

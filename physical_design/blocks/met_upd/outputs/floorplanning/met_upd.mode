@@ -5,6 +5,7 @@ catch {setNanoRouteMode -quiet -route_extract_third_party_compatible false}
 catch { setIlmMode -keepHighFanoutPorts true -keepLoopBack false -keepInstInSdc false -keepFlatten true }
 catch { setSrouteMode -viaConnectToShape {stripe ring} }
 catch { setDelayCalMode -engine aae }
+catch { setPinAssignMode -pinEditInBatch false }
 catch { setImportMode -discardFloatingVNets false }
 catch { setImportMode -keepEmptyModule true }
 catch { setAddStripeMode -allow_jog {padcore_ring block_ring} }

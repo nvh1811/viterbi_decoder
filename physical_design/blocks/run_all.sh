@@ -53,10 +53,11 @@ echo ""
 echo "=================================================================="
 echo "  TONG KET KIEM TRA CAC KHOI MACRO DA CHAY"
 echo "=================================================================="
-printf "%-10s | %-12s | %-12s | %-14s | %-10s | %-10s\n" \
-       "BLOCK" "DRC_VIOLS" "SLACK(ns)" "MACRO_SIZE" "OBS_MET5" "FF_VOLT"
-echo "------------------------------------------------------------------"
+printf "%-10s | %-12s | %-12s | %-14s | %-10s | %-10s | %-10s\n" \
+       "BLOCK" "DRC_VIOLS" "SLACK(ns)" "MACRO_SIZE" "AREA(um2)" "OBS_MET5" "FF_VOLT"
+echo "--------------------------------------------------------------------------------"
 
+TOT_AREA="0"
 for BLK in ctrl in_buf met_upd sur_mem trb; do
     RPT_DIR="${ROOT_DIR}/physical_design/blocks/${BLK}/reports"
     LEF_FILE="${ROOT_DIR}/physical_design/macros/lef/${BLK}.lef"
@@ -77,9 +78,12 @@ for BLK in ctrl in_buf met_upd sur_mem trb; do
     fi
 
     SZ="N/A"
+    MAREA="N/A"
     MET5="N/A"
     if [ -f "${LEF_FILE}" ]; then
         SZ=$(grep -m1 "SIZE " "${LEF_FILE}" | awk '{printf "%.1fx%.1f", $2, $4}')
+        MAREA=$(grep -m1 "SIZE " "${LEF_FILE}" | awk '{printf "%.1f", $2 * $4}')
+        TOT_AREA=$(awk -v a="${TOT_AREA}" -v b="${MAREA}" 'BEGIN{printf "%.1f", a + b}')
         if grep -q "LAYER met5" "${LEF_FILE}"; then
             MET5="BLOCKED!"
         else
@@ -92,7 +96,9 @@ for BLK in ctrl in_buf met_upd sur_mem trb; do
         FFV=$(grep -m1 "nom_voltage" "${FF_LIB}" | awk '{print $3}' | tr -d ';')
     fi
 
-    printf "%-10s | %-12s | %-12s | %-14s | %-10s | %-10s\n" \
-           "${BLK}" "${DRC}" "${SLK}" "${SZ}" "${MET5}" "${FFV}"
+    printf "%-10s | %-12s | %-12s | %-14s | %-10s | %-10s | %-10s\n" \
+           "${BLK}" "${DRC}" "${SLK}" "${SZ}" "${MAREA}" "${MET5}" "${FFV}"
 done
-echo "=================================================================="
+echo "--------------------------------------------------------------------------------"
+echo "  TONG DIEN TICH 5 HARD MACRO (LEF): ${TOT_AREA} um2 (Chi tieu <= 7000 um2)"
+echo "================================================================================"

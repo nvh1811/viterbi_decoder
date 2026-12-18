@@ -1,2 +1,4 @@
-set_clock_latency -source -early -max   -0.000705 [get_ports {clk}] -clock clk 
-set_clock_latency -source -late -max   -0.000705 [get_ports {clk}] -clock clk 
+set_clock_latency -source -early -max -rise  -0.857617 [get_ports {clk}] -clock clk 
+set_clock_latency -source -early -max -fall  -0.574817 [get_ports {clk}] -clock clk 
+set_clock_latency -source -late -max -rise  -0.857617 [get_ports {clk}] -clock clk 
+set_clock_latency -source -late -max -fall  -0.574817 [get_ports {clk}] -clock clk 
