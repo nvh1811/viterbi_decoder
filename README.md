@@ -47,7 +47,7 @@ Dự án thiết kế RTL, xây dựng kịch bản kiểm chứng (Verification
 - **Mô phỏng & Code Coverage:** QuestaSim / ModelSim (`vlog`, `vsim`, `vcover`) — dự án chạy kiểm chứng trên *Questa Altera Starter FPGA Edition 2025.2*.
 - **Tự động hóa dòng lệnh:** GNU Make + Bash (trên Windows sử dụng **Git Bash** hoặc **MSYS2** có cài `make`).
 - **Soạn thảo:** VS Code (`.vscode/settings.json` ánh xạ định dạng `*.do` sang `tcl`).
-- **Vẽ sơ đồ khối & Waveform tài liệu:** [diagrams.net (draw.io)](https://app.diagrams.net/) (`docs/Viterbi_decoder.drawio`) và [WaveDrom Editor](https://wavedrom.com/editor.html) (`docs/timing_diagram/*.txt`).
+- **Vẽ sơ đồ khối & Waveform tài liệu:** [diagrams.net (draw.io)](https://app.diagrams.net/) (`docs/Viterbi_decoder_ver1.1.drawio`, `docs/Viterbi_decoder_ver1.2.drawio`) và [WaveDrom Editor](https://wavedrom.com/editor.html) (`docs/timing_diagram/{ver1.1,ver1.2}/*.txt`).
 
 ---
 
@@ -62,16 +62,17 @@ Viterbi_decoder/
 ├── coverage_html/                         # Báo cáo Code Coverage dạng HTML xuất từ UCDB
 ├── docs/
 │   ├── PPA_Comparison_v1_v2_v3.md         # Bảng tổng hợp so sánh PPA thực nghiệm v1 -> v2 -> v3
-│   ├── timing_diagram/                    # Sơ đồ timing WaveDrom (JSON/.txt) cho từng khối RTL và top-level
+│   ├── timing_diagram/                    # Sơ đồ timing WaveDrom (JSON/.txt) phân tách ver1.1/ và ver1.2/
 │   ├── Nhóm 9_Specs_v1.0.pdf / v1.1 / v2.0 # Đặc tả thiết kế qua các phiên bản
 │   ├── Nhóm 9_Tim_hieu_thuat_toan.pdf     # Tài liệu tìm hiểu thuật toán & dự kiến thiết kế phần cứng
 │   ├── Nhóm 9_V_Plan.xlsx / V_Plan_Docs.pdf # Kế hoạch kiểm chứng (Verification Plan)
 │   ├── Quy định thiết kế module và code.pdf
 │   ├── huong_dan_layout_macro.txt         # Hướng dẫn chạy luồng Hierarchical (5 Hard Macro)
-│   ├── Viterbi_decoder.drawio             # File sơ đồ thiết kế gốc (draw.io)
-│   ├── figures/                           # Các sơ đồ khối, FSM, Datapath, Trellis (.drawio.png)
-│   ├── waveform_png/                      # Hình ảnh waveform lý thuyết (.png)
-│   └── waveform_svg/                      # Hình ảnh waveform lý thuyết (.svg)
+│   ├── Viterbi_decoder_ver1.1.drawio      # File sơ đồ thiết kế ver 1.0 / 1.1 (RTL cơ sở 96 FF)
+│   ├── Viterbi_decoder_ver1.2.drawio      # File sơ đồ thiết kế ver 1.2 (RTL v3 tối ưu PPA 64 FF)
+│   ├── figures/                           # Sơ đồ khối, FSM, Datapath, Trellis (.drawio.png) chia ver1.1/ & ver1.2/
+│   ├── waveform_png/                      # Hình ảnh waveform lý thuyết (.png) chia ver1.1/ & ver1.2/
+│   └── waveform_svg/                      # Hình ảnh waveform lý thuyết (.svg) chia ver1.1/ & ver1.2/
 ├── lef/                                   # Thư viện vật lý LEF SkyWater 130nm
 ├── lib/                                   # Thư viện timing Liberty SkyWater 130nm
 ├── qrc/                                   # File công nghệ trích xuất ký sinh RC phục vụ backend

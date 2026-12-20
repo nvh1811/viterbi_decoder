@@ -1,0 +1,41 @@
+{
+  signal: [
+    {name: 'clk',               wave: 'P...............', period: 2},
+    {name: 'rstn',              wave: '0..1....0..1....................'},
+    {name: 'viterbi_enable',    wave: '01010......10....10.............'},
+    {name: 'cur_st[1:0]',       wave: '2...3...2...3.............4.2...',
+      data: ['IDLE', 'RUN', 'IDLE', 'RUN', 'DONE', 'IDLE']},
+    {name: 'step_cnt[2:0]',     wave: '=.....=.=.....=.=.=.=.=.=.=.=...',
+      data: ['0', '1', '0', '1', '2', '3', '4', '5', '6', '7', '0']},
+    {name: 'in_buf_load_flag',  wave: '0..10......10...................'},
+    {name: 'met_upd_init_flag', wave: '0..10......10...................'},
+    {name: 'met_upd_en',        wave: '0...1...0...1.............0.....'},
+    {name: 'trb_out_flag',      wave: '0.........................1.0...'},
+    {name: 'output_done',       wave: '0...........................1.0.'},
+    {name: 'Mốc cạnh',          wave: '=.=.=.=.=.=.=.=.=.=.=.=.=.=.=.=.',
+      data: [
+        'E0', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7',
+        'E8', 'E9', 'E10', 'E11', 'E12', 'E13', 'E14', 'E15'
+      ]},
+    {},
+  ],
+
+  head: {
+    text: 'ctrl'
+  },
+
+  foot: {
+    text: [
+      'tspan',
+      ['tspan', {x: '36%', dy: '-2.2em', 'text-anchor': 'middle', 'font-size': '11px'},
+        'E6→E14 (8 chu kỳ): IDLE(00) → RUN(01, step_cnt=0..6) → DONE(10, step_cnt=7, trb_out_flag=1) → IDLE(output_done=1)'],
+      ['tspan', {x: '36%', dy: '1.4em', 'text-anchor': 'middle', 'font-size': '11px'},
+        'E0–E1: rstn=0 khóa enable · E4: rstn=0 giữa chừng hủy khung · E9: bỏ qua viterbi_enable khi bận'],
+    ]
+  },
+
+  config: {
+    hscale: 1,
+    skin: 'narrow'
+  }
+}

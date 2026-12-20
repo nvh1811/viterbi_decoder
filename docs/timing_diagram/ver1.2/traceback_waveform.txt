@@ -1,0 +1,39 @@
+{
+  signal: [
+    {name: 'clk',                    wave: 'P............', period: 2},
+    {name: 'rstn',                   wave: '0.1....................0..'},
+    {name: 'ctrl_out_flag',          wave: '0.................1.0.....'},
+    {name: 'met_upd_pm[11:0]',       wave: 'x...=.=.=.=.=.=.=.=.......',
+      data: ['PM1', 'PM2', 'PM3', 'PM4', 'PM5', 'PM6', 'PM7', 'PM8']},
+    {name: 'sur_mem_hist[23:0]',     wave: 'x.....=.=.=.=.=.=.=.......',
+      data: ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7']},
+    {name: 'min_st[1:0] (tổ hợp)',   wave: 'x...=.=.=.=.=.=.=.4.......',
+      data: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8']},
+    {name: 'win_hist[5:0] (tổ hợp)', wave: 'x.....=.=.=.=.=.=.4.......',
+      data: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'WH']},
+    {name: 'output_data[7:0]',       wave: '2...................3..2..',
+      data: ['00', 'D', '00']},
+    {name: 'Mốc cạnh',               wave: 'x...=.=.=.=.=.=.=.=.=.=.=.',
+      data: ['E0', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10']},
+    {},
+  ],
+
+  head: {
+    text: 'trb'
+  },
+
+  foot: {
+    text: [
+      'tspan',
+      ['tspan', {x: '32%', dy: '-2.2em', 'text-anchor': 'middle', 'font-size': '11px'},
+        'Tổ hợp tức thời: min_st (S1..S8) theo met_upd_pm; win_hist (W1..WH) theo sur_mem_hist'],
+      ['tspan', {x: '32%', dy: '1.4em', 'text-anchor': 'middle', 'font-size': '11px'},
+        'Tại E8 (ctrl_out_flag=1): chốt D = {WH, S8[0], S8[1]} vào output_data; rstn=0 xóa bất đồng bộ về 00'],
+    ]
+  },
+
+  config: {
+    hscale: 1,
+    skin: 'narrow'
+  }
+}
