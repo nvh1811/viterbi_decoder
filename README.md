@@ -38,7 +38,7 @@ Dự án thiết kế RTL, xây dựng kịch bản kiểm chứng (Verification
   - **Tần số:** **250 MHz** (`T = 4.0 ns`, **Setup Slack = `+0.075 ns`**) — vượt yêu cầu `≥ 200 MHz` ✅
   - **Diện tích Top:** **`6,656.513 µm²`** (5 Hard Macro = `6,624.1 µm²` + 3 buffer Top = `32.4 µm²`) — đạt `≤ 7,000 µm²` ✅
   - **Tổng công suất:** **`1.223 mW`** (`0.940 mW` 5 Macro + `0.283 mW` Top) — đạt `≤ 1.5 mW` ✅
-  - **Sign-off & Verification:** **0 DRC**, **0 Connectivity**, **0 Innovus Error**, **65,536/65,536 exhaustive + 1,025/1,025 `data_file` PASS**, **100.00% Code Coverage**. Chi tiết so sánh `v1 → v2 → v3` xem tại [docs/PPA_Comparison_v1_v2_v3.md](docs/PPA_Comparison_v1_v2_v3.md).
+  - **Sign-off & Verification:** **0 DRC**, **0 Connectivity**, **0 Innovus Error**, **65,536/65,536 exhaustive + 1,025/1,025 `data_file` + TC-10 (`2'b11`) PASS**, **100.00% Code Coverage**. Chi tiết so sánh `v1 → v2 → v3` xem tại [docs/PPA_Comparison_v1_v2_v3.md](docs/PPA_Comparison_v1_v2_v3.md).
 
 ---
 
@@ -63,9 +63,9 @@ Viterbi_decoder/
 ├── docs/
 │   ├── PPA_Comparison_v1_v2_v3.md         # Bảng tổng hợp so sánh PPA thực nghiệm v1 -> v2 -> v3
 │   ├── timing_diagram/                    # Sơ đồ timing WaveDrom (JSON/.txt) phân tách ver1.1/ và ver1.2/
-│   ├── Nhóm 9_Specs_v1.0.pdf / v1.1 / v2.0 # Đặc tả thiết kế qua các phiên bản
+│   ├── Nhóm 9_Specs_v1.0.pdf / v1.1 / v1.2 # Đặc tả thiết kế qua các phiên bản
 │   ├── Nhóm 9_Tim_hieu_thuat_toan.pdf     # Tài liệu tìm hiểu thuật toán & dự kiến thiết kế phần cứng
-│   ├── Nhóm 9_V_Plan.xlsx / V_Plan_Docs.pdf # Kế hoạch kiểm chứng (Verification Plan)
+│   ├── Nhóm 9_V_Plan.xlsx / V_Plan_Docs_v1.2.pdf # Kế hoạch kiểm chứng (Verification Plan)
 │   ├── Quy định thiết kế module và code.pdf
 │   ├── huong_dan_layout_macro.txt         # Hướng dẫn chạy luồng Hierarchical (5 Hard Macro)
 │   ├── Viterbi_decoder_ver1.1.drawio      # File sơ đồ thiết kế ver 1.0 / 1.1 (RTL cơ sở 96 FF)
@@ -271,7 +271,7 @@ Toàn bộ 8 testbench dùng chung một định dạng log chuẩn:
 - **Header & Thông tin (`=== BAT DAU MO PHONG: ... ===`, `[INFO]`):** nêu tên testbench, mã hạng mục kiểm chứng và phạm vi/số lượng vector.
 - **Chi tiết kiểm thử (`[PASS]` / `[FAIL]` / `[ERROR]`):**
   - Các unit test nhỏ (`tb_in_buf`, `tb_ctrl`, `tb_bmc`, `tb_met_upd`, `tb_sur_mem`, `tb_trb`) in từng ca `[PASS]`/`[FAIL]`.
-  - Các testbench số lượng vector lớn (`tb_acs` với 9216 tổ hợp, `tb_viterbi_top` với 1025 vector) in tiến độ/mốc hoàn thành và tối đa 10 dòng `[FAIL]` đầu tiên nếu có lỗi để giữ log gọn.
+  - Các testbench số lượng vector lớn (`tb_acs` với 324 tổ hợp 3-bit, `tb_viterbi_top` với 1.025 vector `data_file` + vét cạn 65.536 đầu vào 16-bit) in tiến độ/mốc hoàn thành và tối đa 10 dòng `[FAIL]` đầu tiên nếu có lỗi để giữ log gọn.
 - **Tổng kết cuối log (`[SUMMARY]` & `=== KET QUA ... ===`):**
   - `[SUMMARY] TB=<tb> | Total=<tổng> | Pass=<đạt> | Fail=<lỗi> | Time=<thời_gian>`
   - `=== KET QUA <tb>: PASS 100% (0 loi) ===` (hoặc `FAIL (<số> loi)`).
