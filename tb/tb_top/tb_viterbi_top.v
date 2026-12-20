@@ -231,6 +231,99 @@ module tb_viterbi_top;
         end
     endtask
 
+    // Kiem tra phuc hoi trang thai FSM bat hop le 2'b11 (TC-10) tai 3 pha: 0=IDLE, 1=RUN, 2=DONE
+    task run_illegal_state_check;
+        input [1:0]   phase_sel;
+        input [639:0] phase_name;
+        begin
+            sec_err = 0;
+
+            // Buoc 1: Giai ma khung 0x35FB -> 0x64 de output_data khac 0 (chung minh giu gia tri)
+            @(negedge clk);
+            input_data     = 16'h35FB;
+            viterbi_enable = 1'b1;
+            @(posedge clk);
+            #1;
+            @(negedge clk);
+            viterbi_enable = 1'b0;
+            repeat (8) @(posedge clk); // E8: output_data = 0x64, output_done = 1
+            #1;
+            check_bit(output_done, 1'b1, "TC10 prep: done==1 tai E8", phase_sel);
+            check_byte(output_data, 8'h64, "TC10 prep: output_data==0x64 tai E8", phase_sel);
+            @(posedge clk);            // E9: ve IDLE, output_done = 0, output_data giu 0x64
+            #1;
+
+            // Buoc 2: Dua DUT vao pha muc tieu (IDLE / RUN / DONE) trong khi output_data van la 0x64
+            if (phase_sel == 2'd0) begin
+                check_bit(dut.u_ctrl.cur_st == 2'b00, 1'b1, "TC10 prep IDLE: cur_st==00", phase_sel);
+            end else begin
+                @(negedge clk);
+                input_data     = 16'hE17E; // Khung tam de vao RUN/DONE
+                viterbi_enable = 1'b1;
+                @(posedge clk);            // E0 -> RUN
+                #1;
+                @(negedge clk);
+                viterbi_enable = 1'b0;
+                if (phase_sel == 2'd1) begin
+                    repeat (3) @(posedge clk); // E3: giua pha RUN (step_cnt == 3)
+                    #1;
+                    check_bit(dut.u_ctrl.cur_st == 2'b01, 1'b1, "TC10 prep RUN: cur_st==01", phase_sel);
+                    check_bit(dut.met_upd_en, 1'b1, "TC10 prep RUN: met_upd_en==1", phase_sel);
+                end else begin
+                    repeat (7) @(posedge clk); // E7: pha DONE (trb_out_flag == 1)
+                    #1;
+                    check_bit(dut.u_ctrl.cur_st == 2'b10, 1'b1, "TC10 prep DONE: cur_st==10", phase_sel);
+                    check_bit(dut.trb_out_flag, 1'b1, "TC10 prep DONE: trb_out_flag==1", phase_sel);
+                end
+            end
+
+            // Buoc 3: Ep ma bat hop le 2'b11 -> ca 4 tin hieu enable phai ve 0 ngay lap tuc
+            force dut.u_ctrl.cur_st = 2'b11;
+            if (phase_sel == 2'd0) begin
+                viterbi_enable = 1'b1; // Kiem chung start_flag van bi khoa khi enable=1
+            end
+            #0.5;
+            check_bit(dut.in_buf_load_flag,  1'b0, "TC10 2'b11: in_buf_load_flag==0",  phase_sel);
+            check_bit(dut.met_upd_init_flag, 1'b0, "TC10 2'b11: met_upd_init_flag==0", phase_sel);
+            check_bit(dut.met_upd_en,        1'b0, "TC10 2'b11: met_upd_en==0",        phase_sel);
+            check_bit(dut.trb_out_flag,      1'b0, "TC10 2'b11: trb_out_flag==0",      phase_sel);
+
+            // Buoc 4: Nha force truoc canh len ke tiep -> FSM tu phuc hoi ve IDLE (00)
+            release dut.u_ctrl.cur_st;
+            @(negedge clk);
+            viterbi_enable = 1'b0;
+            @(posedge clk);
+            #1;
+            check_bit(dut.u_ctrl.cur_st == 2'b00,   1'b1,  "TC10 phuc hoi: cur_st==IDLE (00)", phase_sel);
+            check_bit(dut.u_ctrl.step_cnt == 3'd0,  1'b1,  "TC10 phuc hoi: step_cnt==0",       phase_sel);
+            check_bit(output_done,                  1'b0,  "TC10 phuc hoi: output_done==0",    phase_sel);
+            check_byte(output_data,                 8'h64, "TC10 phuc hoi: giu output_data",   phase_sel);
+
+            // Buoc 5: Nap khung chuan 0xE17E -> giai ma dung 0xB2 sau phuc hoi
+            @(negedge clk);
+            input_data     = 16'hE17E;
+            viterbi_enable = 1'b1;
+            @(posedge clk);
+            #1;
+            @(negedge clk);
+            viterbi_enable = 1'b0;
+            repeat (7) @(posedge clk);
+            #1;
+            check_bit(output_done, 1'b0, "TC10 sau phuc hoi: done==0 tai E7", phase_sel);
+            @(posedge clk);
+            #1;
+            check_bit(output_done, 1'b1, "TC10 sau phuc hoi: done==1 tai E8", phase_sel);
+            check_byte(output_data, ref_viterbi_decode(16'hE17E), "TC10 sau phuc hoi: data==0xB2 tai E8", phase_sel);
+            @(posedge clk);
+            #1;
+            check_bit(output_done, 1'b0, "TC10 sau phuc hoi: done==0 tai E9", phase_sel);
+
+            if (sec_err == 0) begin
+                $display("[PASS] Phuc hoi FSM 2'b11 tai pha %0s: 4 enable=0, ve IDLE giu 0x64 & giai ma dung 0xB2", phase_name);
+            end
+        end
+    endtask
+
     initial begin
         $timeformat(-9, 2, " ns", 0);
         $display("=== BAT DAU MO PHONG: tb_viterbi_top (Kien truc PPA: Register-Exchange 6-bit + PM 3-bit) ===");
@@ -521,7 +614,14 @@ module tb_viterbi_top;
         end
 
         // =====================================================================
-        // 7. Kiem tra vet can TOAN BO 65.536 dau vao 16-bit (0x0000 .. 0xFFFF)
+        // 7. Phuc hoi trang thai FSM bat hop le 2'b11 (TC-10) tai IDLE, RUN, DONE
+        // =====================================================================
+        run_illegal_state_check(2'd0, "IDLE");
+        run_illegal_state_check(2'd1, "RUN");
+        run_illegal_state_check(2'd2, "DONE");
+
+        // =====================================================================
+        // 8. Kiem tra vet can TOAN BO 65.536 dau vao 16-bit (0x0000 .. 0xFFFF)
         // =====================================================================
         $display("[INFO] Bat dau kiem tra vet can 65.536/65.536 to hop input_data[15:0] (chay lien tiep 9cc)...");
         @(negedge clk);
