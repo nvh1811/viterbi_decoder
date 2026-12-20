@@ -1,6 +1,6 @@
 # Bộ Giải Mã Viterbi (`viterbi_top`, K=3, R=1/2) — Nhóm 9 VLSI
 
-Dự án thiết kế RTL, xây dựng kịch bản kiểm chứng (Verification) và thu thập Code Coverage cho bộ giải mã Viterbi quyết định cứng (Hard-decision).
+Dự án thiết kế RTL, kiểm chứng chức năng & Code Coverage (QuestaSim), tổng hợp logic (Cadence Genus 23.17) và thiết kế vật lý phân cấp 5 Hard Macro (Cadence Innovus 23.10, PDK SkyWater 130nm) cho bộ giải mã Viterbi quyết định cứng (Hard-decision).
 
 ---
 
@@ -12,11 +12,11 @@ Dự án thiết kế RTL, xây dựng kịch bản kiểm chứng (Verification
   - Constraint Length: `K = 3` ($2^{K-1} = 4$ trạng thái: `00`, `01`, `10`, `11`, quy ước $s_1s_0 \rightarrow \{u, s_1\}$).
   - Coding Rate: `R = 1/2`.
   - Đa thức sinh: $g_1(x) = x^2 + x + 1$ (`111`), $g_2(x) = x^2 + 1$ (`101`).
-- **Độ rộng dữ liệu & bộ nhớ (Phiên bản v3 tối ưu PPA):**
+- **Độ rộng dữ liệu & bộ nhớ (Phiên bản `v2.0` tối ưu PPA):**
   - Branch Metric (`BM`): 2 bit (`0..2`).
-  - Path Metric (`PM`): **3 bit không tràn** (`0..7`, cực đại hợp lệ `≤ 5` đã chứng minh vét cạn trên toàn bộ `65,536/65,536` tổ hợp đầu vào 16-bit → không cần mạch bão hòa). Khi nhận khung mới, cặp bit đầu `input_data[15:14]` được xử lý trực tiếp ngay bước 0 để khởi tạo `(pm00, pm01, pm10, pm11) = (bm00, 5, bm11, 5)`.
-  - Survivor Memory (`sur_mem`): kiến trúc **Register-Exchange `4 × 6` bit** (`24` Flip-Flop, không cần reset bất đồng bộ). Với `K = 3`, 2 bit mới nhất `{u7, u8}` luôn nằm sẵn trong chỉ số trạng thái `{s0, s1}` nên chỉ cần lưu 6 bit lịch sử cũ hơn.
-  - Tổng số Flip-Flop toàn chip: **64 FF** (giảm 33.3% so với 96 FF của bản cơ sở), trong đó **58/58 FF datapath** được tích hợp **Clock Gating (`ICGX*`)**.
+  - Path Metric (`PM`): **3 bit không tràn** (`0..7`, cực đại hợp lệ `≤ 5` đã chứng minh vét cạn trên toàn bộ `65,536/65,536` tổ hợp đầu vào 16-bit → không cần mạch bão hòa). Khi nhận khung mới, cặp bit đầu `input_data[15:14]` được xử lý trực tiếp ngay bước 0 để khởi tạo `(pm00, pm01, pm10, pm11) = (init_bm00, 5, init_bm11, 5)`.
+  - Survivor Memory (`sur_mem`): kiến trúc **Register-Exchange `4 × 6` bit** (`24` Flip-Flop, không cần reset bất đồng bộ). Với `K = 3`, 2 bit mới nhất `{u7, u8}` luôn nằm sẵn trong chỉ số trạng thái `{s0, s1}` nên chỉ cần lưu 6 bit lịch sử cũ hơn (`win_hist[5:0]`).
+  - Tổng số Flip-Flop toàn chip: **64 FF** (giảm 33.3% so với 96 FF của bản `v1.0`/`v1.1`), trong đó **58/58 FF datapath** được tích hợp **Clock Gating (`ICGX*`)**.
 - **Quy tắc xử lý hòa (Tie-breaking):**
   - Tại khối `acs`: nếu hai ứng viên có cùng metric thì ưu tiên nhánh A (`met_upd_dec = 0`).
   - Tại khối `trb`: cây so sánh song song 2 tầng chọn trạng thái có PM nhỏ nhất; nếu hòa thì ưu tiên theo thứ tự `00 → 01 → 10 → 11`, đồng thời MUX lấy 6 bit lịch sử + ghép 2 bit trạng thái xuất `output_data` trong đúng 1 chu kỳ.
@@ -31,23 +31,25 @@ Dự án thiết kế RTL, xây dựng kịch bản kiểm chứng (Verification
   | `output_data` | Output | 8 | Bản tin gốc 8-bit được giải mã khôi phục (giữ nguyên kết quả cũ đến lần hoàn thành tiếp theo hoặc reset). |
   | `output_done` | Output | 1 | Cờ báo hoàn thành, phát xung mức `1` trong đúng **1 chu kỳ clock** ngay sau cạnh xử lý `DONE`. |
 
-- **Thời gian xử lý (Timing — Phiên bản v3):**
+- **Thời gian xử lý (Timing — Phiên bản `v2.0`):**
   - **Độ trễ (Latency):** Đúng **8 chu kỳ clock** từ cạnh lên nhận khung hợp lệ (`E0`: `IDLE` & `viterbi_enable = 1`, thực hiện luôn bước 0) đến cạnh chốt `output_data` và phát `output_done = 1` (`E8`: kết thúc `DONE`), gồm: `7` chu kỳ `RUN` (`step_cnt = 0..6`) + `1` chu kỳ `DONE`.
   - **Khoảng cách nhận khung tối thiểu:** **9 chu kỳ clock** (khung tiếp theo được nhận sớm nhất tại cạnh `E9` khi FSM đã trở về `IDLE`).
-- **Kết quả PPA đạt được (Phiên bản v3 — 5 Hard Macro, SkyWater 130nm `ss_1.62_125`, OCV + SI On):**
+- **Kết quả PPA đạt được (Phiên bản `v2.0` — 5 Hard Macro, SkyWater 130nm `ss_1.62_125`, OCV + SI On):**
   - **Tần số:** **250 MHz** (`T = 4.0 ns`, **Setup Slack = `+0.075 ns`**) — vượt yêu cầu `≥ 200 MHz` ✅
   - **Diện tích Top:** **`6,656.513 µm²`** (5 Hard Macro = `6,624.1 µm²` + 3 buffer Top = `32.4 µm²`) — đạt `≤ 7,000 µm²` ✅
   - **Tổng công suất:** **`1.223 mW`** (`0.940 mW` 5 Macro + `0.283 mW` Top) — đạt `≤ 1.5 mW` ✅
-  - **Sign-off & Verification:** **0 DRC**, **0 Connectivity**, **0 Innovus Error**, **65,536/65,536 exhaustive + 1,025/1,025 `data_file` + TC-10 (`2'b11`) PASS**, **100.00% Code Coverage**. Chi tiết so sánh `v1 → v2 → v3` xem tại [docs/PPA_Comparison_v1_v2_v3.md](docs/PPA_Comparison_v1_v2_v3.md).
+  - **Sign-off & Verification:** **0 DRC**, **0 Connectivity**, **0 Innovus Error**, **65,536/65,536 exhaustive + 1,025/1,025 `data_file` + TC-10 (`2'b11`) PASS**, **100.00% Code Coverage**. Chi tiết so sánh `v1.0 → v1.1 → v2.0` xem tại [docs/PPA_Comparison_v1.0_v1.1_v2.0.md](docs/PPA_Comparison_v1.0_v1.1_v2.0.md).
 
 ---
 
 ## 2. Công cụ sử dụng (Tools)
 
 - **Mô phỏng & Code Coverage:** QuestaSim / ModelSim (`vlog`, `vsim`, `vcover`) — dự án chạy kiểm chứng trên *Questa Altera Starter FPGA Edition 2025.2*.
+- **Tổng hợp logic (Logic Synthesis):** Cadence Genus 23.17 (PDK SkyWater 130nm `sky130_ss_1.62_125_nldm.lib`, Clock Gating `ICGX*`).
+- **Thiết kế vật lý & Sign-off (Physical Design):** Cadence Innovus 23.10 (luồng phân cấp 5 Hard Macro, MMMC OCV + SI On, xuất GDSII/LEF/LIB, kiểm tra STA / DRC / Connectivity).
 - **Tự động hóa dòng lệnh:** GNU Make + Bash (trên Windows sử dụng **Git Bash** hoặc **MSYS2** có cài `make`).
 - **Soạn thảo:** VS Code (`.vscode/settings.json` ánh xạ định dạng `*.do` sang `tcl`).
-- **Vẽ sơ đồ khối & Waveform tài liệu:** [diagrams.net (draw.io)](https://app.diagrams.net/) (`docs/Viterbi_decoder_ver1.1.drawio`, `docs/Viterbi_decoder_ver1.2.drawio`) và [WaveDrom Editor](https://wavedrom.com/editor.html) (`docs/timing_diagram/{ver1.1,ver1.2}/*.txt`).
+- **Vẽ sơ đồ khối & Waveform tài liệu:** [diagrams.net (draw.io)](https://app.diagrams.net/) (`docs/Viterbi_decoder_v1.1.drawio`, `docs/Viterbi_decoder_v2.0.drawio`) và [WaveDrom Editor](https://wavedrom.com/editor.html) (`docs/timing_diagram/{v1.1,v2.0}/*.txt`).
 
 ---
 
@@ -61,23 +63,23 @@ Viterbi_decoder/
 ├── cov_store/                             # Dữ liệu coverage (.ucdb) từng bài test, bản merge & báo cáo text
 ├── coverage_html/                         # Báo cáo Code Coverage dạng HTML xuất từ UCDB
 ├── docs/
-│   ├── PPA_Comparison_v1_v2_v3.md         # Bảng tổng hợp so sánh PPA thực nghiệm v1 -> v2 -> v3
-│   ├── timing_diagram/                    # Sơ đồ timing WaveDrom (JSON/.txt) phân tách ver1.1/ và ver1.2/
-│   ├── Nhóm 9_Specs_v1.0.pdf / v1.1 / v1.2 # Đặc tả thiết kế qua các phiên bản
+│   ├── PPA_Comparison_v1.0_v1.1_v2.0.md   # Bảng tổng hợp so sánh PPA thực nghiệm v1.0 -> v1.1 -> v2.0
+│   ├── timing_diagram/                    # Sơ đồ timing WaveDrom (JSON/.txt) phân tách v1.1/ và v2.0/
+│   ├── Nhóm 9_Specs_v1.0.pdf / v1.1 / v2.0 # Đặc tả thiết kế qua các phiên bản (v1.0, v1.1, v2.0)
 │   ├── Nhóm 9_Tim_hieu_thuat_toan.pdf     # Tài liệu tìm hiểu thuật toán & dự kiến thiết kế phần cứng
-│   ├── Nhóm 9_V_Plan.xlsx / V_Plan_Docs_v1.2.pdf # Kế hoạch kiểm chứng (Verification Plan)
+│   ├── Nhóm 9_V_Plan.xlsx / V_Plan_Docs_v1.1.pdf / v2.0.pdf # Kế hoạch kiểm chứng (Verification Plan)
 │   ├── Quy định thiết kế module và code.pdf
 │   ├── huong_dan_layout_macro.txt         # Hướng dẫn chạy luồng Hierarchical (5 Hard Macro)
-│   ├── Viterbi_decoder_ver1.1.drawio      # File sơ đồ thiết kế ver 1.0 / 1.1 (RTL cơ sở 96 FF)
-│   ├── Viterbi_decoder_ver1.2.drawio      # File sơ đồ thiết kế ver 1.2 (RTL v3 tối ưu PPA 64 FF)
-│   ├── figures/                           # Sơ đồ khối, FSM, Datapath, Trellis (.drawio.png) chia ver1.1/ & ver1.2/
-│   ├── waveform_png/                      # Hình ảnh waveform lý thuyết (.png) chia ver1.1/ & ver1.2/
-│   └── waveform_svg/                      # Hình ảnh waveform lý thuyết (.svg) chia ver1.1/ & ver1.2/
+│   ├── Viterbi_decoder_v1.1.drawio        # File sơ đồ thiết kế v1.0 / v1.1 (RTL cơ sở 96 FF)
+│   ├── Viterbi_decoder_v2.0.drawio        # File sơ đồ thiết kế v2.0 (RTL tối ưu PPA 64 FF)
+│   ├── figures/                           # Sơ đồ khối, FSM, Datapath, Trellis (v1.1/, v2.0/) & ảnh báo cáo (report/)
+│   ├── waveform_png/                      # Hình ảnh waveform lý thuyết (.png) chia v1.1/ & v2.0/
+│   └── waveform_svg/                      # Hình ảnh waveform lý thuyết (.svg) chia v1.1/ & v2.0/
 ├── lef/                                   # Thư viện vật lý LEF SkyWater 130nm
 ├── lib/                                   # Thư viện timing Liberty SkyWater 130nm
 ├── qrc/                                   # File công nghệ trích xuất ký sinh RC phục vụ backend
 ├── ref/                                   # Tài liệu & mẫu tham khảo của môn học
-├── rtl/                                   # [v3 - Final] 6 file RTL tối ưu PPA (64 FF)
+├── rtl/                                   # [v2.0 - Final] 6 file RTL tối ưu PPA (64 FF)
 │   ├── in_buf.v                           # Thanh ghi dịch 14-bit (input_data[13:0]), dịch trái 2-bit/nhịp RUN
 │   ├── met_upd.v                          # Gồm bmc + 4 acs (3-bit không tràn) + 4 thanh ghi PM 3-bit
 │   ├── sur_mem.v                          # Bộ nhớ survivor Register-Exchange 4x6 bit (24 FF)
@@ -105,16 +107,16 @@ Viterbi_decoder/
 │   └── data_file/
 │       ├── input.txt                      # 1025 dòng khung 16-bit nhị phân
 │       └── output.txt                     # 1025 dòng bản tin 8-bit nhị phân chuẩn
-├── synthesis/                             # [v3 - Final] Genus 250 MHz + Clock Gating (ICGX*)
+├── synthesis/                             # [v2.0 - Final] Genus 250 MHz + Clock Gating (ICGX*)
 │   ├── synthesis.tcl                      # Script Genus tổng hợp Top ghép 5 Hard Macro
 │   ├── outputs/                           # Đầu ra sau synthesis Top (viterbi_top_netlist.v, viterbi_top.sdc)
 │   ├── reports/                           # Báo cáo sau synthesis Top (area, power, timing, qor)
 │   ├── scripts/genus_blocks.tcl           # Script tổng hợp 5 khối con
 │   └── blocks/                            # Đầu ra & báo cáo synthesis của 5 khối con
-├── physical_design/                       # [v3 - Final] Innovus 5 Hard Macro (6,656.5 um2, 0 DRC, 0 Error)
+├── physical_design/                       # [v2.0 - Final] Innovus 5 Hard Macro (6,656.5 um2, 0 DRC, 0 Error)
 │   ├── viterbi_sdc.sdc                    # File ràng buộc thời gian SDC copy từ phần synthesis
 │   ├── viterbi_netlis.v                   # Gate-level netlist mức Top (5 Hard Macro) từ phần synthesis
-│   ├── viterbi.gds                        # File GDS thành quả cuối cùng (509 KB, đã merge 5 Hard Macro)
+│   ├── viterbi.gds                        # File GDS thành quả cuối cùng (497 KB, đã merge 5 Hard Macro)
 │   ├── reports/                           # Báo cáo PPA, sign-off (0 DRC, 0 Conn, 0 Error) & layout_top.png
 │   ├── outputs/                           # DB checkpoint Innovus mức Top
 │   ├── run_top.sh                         # Script bash tự động chạy layout Top (qua /tmp -> 0 error)
@@ -123,9 +125,9 @@ Viterbi_decoder/
 │   │   └── viterbi_top_mmmc.view          # Cấu hình MMMC mức Top (5 Hard Macro)
 │   ├── blocks/                            # Môi trường, script (run_all.sh, run_block_common.tcl) & kết quả layout 5 khối con
 │   └── macros/                            # 5 bộ Hard Macro đã xuất (lef/, lib/, gds/)
-└── versions/                              # Lưu trữ đầy đủ RTL, Testbench & kết quả đối chứng v1, v2
-    ├── v1_flat/                           # Bản v1 (Flat, RTL gốc commit 480d12b): rtl/, tb/, constraints/, synthesis_reports/, layout_reports/
-    └── v2_macro/                          # Bản v2 (5 Hard Macro, RTL cũ commit bae0a1f): rtl/, tb/, constraints/, synthesis_reports/, layout_reports/
+└── versions/                              # Lưu trữ đầy đủ RTL, Testbench & kết quả đối chứng v1.0, v1.1
+    ├── v1.0_flat/                         # Bản v1.0 (Flat, RTL gốc commit 480d12b): rtl/, tb/, constraints/, synthesis_reports/, layout_reports/
+    └── v1.1_macro/                        # Bản v1.1 (5 Hard Macro, RTL cũ commit bae0a1f): rtl/, tb/, constraints/, synthesis_reports/, layout_reports/
 ```
 
 ---
@@ -277,6 +279,33 @@ Toàn bộ 8 testbench dùng chung một định dạng log chuẩn:
   - `=== KET QUA <tb>: PASS 100% (0 loi) ===` (hoặc `FAIL (<số> loi)`).
   - Kết thúc với `Errors: 0, Warnings: 0` (chế độ batch và coverage không bật `+acc` nên không phát sinh cảnh báo `vopt-10908` hay `Suppressed Warnings`).
   - Khi chạy bằng `Makefile`, hàm `check_sim_log` tự động kiểm tra log (không lỗi/cảnh báo và có `PASS 100%`) rồi in `>>> [RESULT] <TB>: PASS` hoặc `FAIL`.
+
+---
+
+### 4.5. Hướng dẫn chạy Tổng hợp logic (Genus) & Thiết kế vật lý (Innovus)
+
+1. **Tổng hợp logic bằng Cadence Genus 23.17:**
+   ```bash
+   # Tổng hợp 5 khối con (ctrl, in_buf, met_upd, sur_mem, trb)
+   cd synthesis
+   genus -f scripts/genus_blocks.tcl
+
+   # Tổng hợp mức Top (viterbi_top) ghép 5 Hard Macro
+   genus -f synthesis.tcl
+   ```
+   Đầu ra nằm tại `synthesis/outputs/` (`viterbi_top_netlist.v`, `viterbi_top.sdc`) và `synthesis/reports/` (`area_report.txt`, `power_report.txt`, `timing_report.txt`, `qor_summary.txt`).
+
+2. **Thiết kế vật lý phân cấp 5 Hard Macro bằng Cadence Innovus 23.10:**
+   ```bash
+   # Bước 1: Layout 5 khối con và xuất Hard Macro (LEF/LIB/GDS vào physical_design/macros/)
+   cd physical_design/blocks
+   bash run_all.sh
+
+   # Bước 2: Tích hợp vật lý mức Top (viterbi_top), chạy STA / DRC / Connectivity và xuất viterbi.gds
+   cd ..
+   bash run_top.sh
+   ```
+   Đầu ra sign-off nằm tại `physical_design/viterbi.gds` và `physical_design/reports/` (`report_timing_setup.rpt`, `report_timing_hold.rpt`, `report_area.rpt`, `report_power.rpt`, `report_drc.rpt`, `report_connectivity.rpt`, `layout_top.png`).
 
 ---
 
