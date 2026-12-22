@@ -1,221 +1,326 @@
 # =====================================================================
-# HUONG DAN CHAY SYNTHESIS & HIERARCHICAL MACRO LAYOUT (SKY130)
-# Cadence Genus + Cadence Innovus Common UI 23.x
-# Quy trinh Bottom-Up: 5 Hard Macro (ctrl, in_buf, met_upd, sur_mem, trb)
-#                      -> Ghep muc Top (viterbi_top)
+# HUONG DAN LAYOUT BANG GUI (KHONG CAN SCRIPT) - VITERBI DECODER v2.0
+# Cong cu  : Cadence Genus 23.x + Cadence Innovus 23.x (Common UI)
+# Cong nghe: SkyWater 130nm (sky130_scl_9T)
+# Quy trinh: Bottom-Up 5 Hard Macro (ctrl, in_buf, met_upd, sur_mem, trb)
+#            -> Ghep muc Top (viterbi_top)
 # =====================================================================
 #
-# LUU Y HUONG KIM LOAI SKY130 (trong lef/sky130_scl_9T.tlef):
-#   met1 : HORIZONTAL (Ngang)
-#   met2 : VERTICAL   (Doc)
-#   met3 : HORIZONTAL (Ngang)
-#   met4 : VERTICAL   (Doc)
-#   met5 : HORIZONTAL (Ngang)
+# ---------------------------------------------------------------------
+# QUY UOC KIM LOAI SKY130 (trong lef/sky130_scl_9T.tlef):
+#   met1 : HORIZONTAL (Ngang) - MinWidth=0.14 um, Pitch=0.46 um
+#   met2 : VERTICAL   (Doc)   - MinWidth=0.14 um, Pitch=0.46 um
+#   met3 : HORIZONTAL (Ngang) - MinWidth=0.30 um, Pitch=0.69 um
+#   met4 : VERTICAL   (Doc)   - MinWidth=0.30 um, Pitch=0.69 um
+#   met5 : HORIZONTAL (Ngang) - MinWidth=1.60 um, Pitch=3.22 um  <-- LUU Y!
 #
-# QUY UOC PHAN TANG KIM LOAI GIUA MACRO CON VA MUC TOP:
-#   - Ben trong 5 macro con:
+# PHAN TANG KIM LOAI GIUA 5 MACRO CON VA MUC TOP:
+#   - Ben trong 5 macro con (ctrl, in_buf, met_upd, sur_mem, trb):
 #       + Di day tin hieu toi da den met3 (chua met4-met5 cho muc Top)
-#       + Power Ring: Top/Bottom = met3 (Ngang), Left/Right = met4 (Doc)
-#       + Power Stripe: met4 (Doc)
-#       + Pin I/O: met2 (canh Top/Bottom) hoac met3 (canh Left/Right)
+#       + Power Ring  : Top/Bottom = met3 (H), Left/Right = met4 (V)
+#       + Power Stripe: met4 (V) (width >= 1.2 um de don via4 tu Top)
+#       + Pin I/O     : met2 (canh Top/Bottom), met3 (canh Left/Right)
 #   - O muc Top (viterbi_top):
-#       + Power Ring: Top/Bottom = met5 (Ngang), Left/Right = met4 (Doc)
-#       + Power Stripe: met5 (Ngang) cat ngang qua 5 macro de tha via4 xuong met4
+#       + Power Ring  : Top/Bottom = met5 (H), Left/Right = met4 (V)
+#       + Power Stripe: met5 (H) cat ngang qua 5 macro tha via4 xuong met4
+#                       (+ 1 cap met4 (V) o ranh giua cho std cell Top)
 #       + Di day tin hieu: dung full met1..met5
 # =====================================================================
 
 
 #######################################################################
-# BUOC 0: CHUAN BI TREN MAY LINUX (CHUYEN LINE ENDING NEUTRAL)
+# PHAN 0: TOM TAT 9 BUOC BAM GUI NHANH (DUNG KHI BAO VE TRUC TIEP)
 #######################################################################
-# Dung tai thu muc goc Viterbi_decoder/:
-dos2unix constraints/*.sdc synthesis/synthesis.tcl synthesis/scripts/*.tcl
-dos2unix physical_design/blocks/*/scripts/mmmc.view physical_design/scripts/viterbi_top_mmmc.view
-
-
-#######################################################################
-# PHA 1: TONG HOP & LAYOUT 5 KHOI CON THANH 5 HARD MACRO
-#######################################################################
-
-# --- 1.1. TONG HOP RIENG 5 KHOI CON BANG GENUS ---
-cd synthesis
-genus -f scripts/genus_blocks.tcl
-# (Neu muon chay lai rieng 1 khoi, vi du met_upd:
-#    BLOCK=met_upd genus -f scripts/genus_blocks.tcl)
 #
-# Kiem tra bao cao trong synthesis/blocks/<BLK>/reports/ (timing_report.txt, area_report.txt)
-# Dam bao Slack >= 0 cho ca 5 khoi truoc khi sang Innovus.
+#  [1] File -> Import Design
+#        * Netlist (.v) + Top Cell + Power=VDD, Ground=VSS + MMMC (.view)
+#        * LEF: BAT BUOC .tlef DUNG DAU TIEN!
+#               (1) sky130_scl_9T.tlef -> (2) sky130_scl_9T.lef
+#               -> (3) sky130_scl_9T_phyCells.lef [-> (4..8) 5 macro .lef neu lam Top]
+#
+#  [2] Floorplan -> Specify Floorplan
+#        * Khoi con: Core Utilization = 0.75 - 0.85, Aspect = 1.0, Core-to-IO = 3.0 um
+#        * Muc Top : Core Utilization = 0.55 - 0.60, Aspect = 1.0, Core-to-IO = 12.42 um
+#        * (Neu lam Top) Keo 5 macro thanh 2 cot -> chon 5 macro -> Chuot phai:
+#          Attribute -> Place Status -> Fixed -> Floorplan -> Edit Floorplan -> Add Halo (2.5 - 5 um)
+#
+#  [3] Power -> Connect Global Nets   (KHONG DUOC QUEN!)
+#        * Pin "VDD" (Apply All) -> VDD  |  Tie High (Apply All) -> VDD
+#        * Pin "VSS" (Apply All) -> VSS  |  Tie Low  (Apply All) -> VSS
+#        * Nho bam "Add to List" cho ca 4 dong roi bam "Apply" -> "Close"
+#
+#  [4] Power -> Power Planning -> Add Ring & Add Stripe
+#        * Khoi con: Ring met3(H)/met4(V) W=0.6 S=0.4 Offset=0.5
+#                    Stripe met4(V) W=1.2 S=0.6 Sets=1
+#        * Muc Top : Ring met5(H)/met4(V) W=1.8 S=1.8 Offset=2.0 (luat met5 >= 1.6!)
+#                    Stripe met5(H) W=1.8 S=1.8 Sets=3 (chay qua 5 macro)
+#
+#  [5] Route -> Special Route
+#        * Nets: VDD VSS | Via Generation -> Stripe
+#        * Khoi con: chi tich "Follow Pins"
+#        * Muc Top : tich "Block Pins" + "Follow Pins"
+#
+#  [6] Place -> Place Standard Cell
+#        * Tich "Include Pre-Place Optimization" -> OK
+#        * (Khoi con: nho gioi han tang di day met3 truoc khi route)
+#
+#  [7] CTS (Clock Tree Synthesis)
+#        * Khai bao cell CTS: CLKBUFX4 CLKBUFX8 / CLKINVX4 CLKINVX8
+#        * Chay Clock -> CCOpt / go lenh: ccopt_design (hoac clock_opt_design)
+#
+#  [8] Route -> NanoRoute -> Route
+#        * BAT BUOC TICH CA HAI: [x] Timing Driven  va  [x] SI Driven -> OK
+#
+#  [9] Filler -> Extract RC -> STA -> Verify -> GDS
+#        * Place  -> Physical Cell -> Add Filler (FILL64..FILL1)
+#        * Timing -> Extract RC
+#        * Timing -> Report Timing (Post-Route: Setup -> Hold)
+#        * Verify -> Verify DRC  va  Verify -> Verify Connectivity (phai 0/0!)
+#        * Power  -> Report Power (hoac report_area / report_gates)
+#        * File   -> Save -> GDS/OASIS (Muc Top nho Merge 5 file macros/gds/*.gds)
+#
+#  >>> 5 CAM BAY CAN NE KHI BAM GUI TAY:
+#    1. Sai thu tu file LEF (.tlef PHAI dong 1) -> loi ngay luc Import.
+#    2. Quen "Connect Global Nets" -> Verify Connectivity bao hang loat loi Open.
+#    3. Dat Width/Spacing cua met5 < 1.6 um -> no DRC ngay (nho moc 1.8 / 1.8 / 2.0).
+#    4. Quen set 5 macro thanh FIXED o Top -> Place day lech macro / chong cell.
+#    5. Ep Density qua chat (>0.90) luc demo -> tac day, kho 0 DRC (demo nen de 0.70-0.75).
+#
+#######################################################################
 
 
-# --- 1.2. LAYOUT TUNG KHOI CON BANG INNOVUS ---
-# Thuc hien lan luot cho tung <BLK> trong: ctrl, in_buf, met_upd, sur_mem, trb
-# (Thay <BLK> bang ten khoi tuong ung khi copy lenh)
+#######################################################################
+# BUOC CHUAN BI (NEU CHUA CO NETLIST SYNTHESIS)
+#######################################################################
+# Neu chua chay Genus, dung tai thu muc synthesis/ de tao netlist:
+#   cd synthesis
+#   genus -f scripts/genus_blocks.tcl      ;# tao netlist 5 khoi con
+#   genus -f synthesis.tcl                 ;# tao netlist Top (sau khi xong 5 macro)
 
-cd ../physical_design/blocks/<BLK>
-innovus
 
-# 1.2.1. GUI: File -> Import Design
-#   - Verilog Netlist : ../../../synthesis/blocks/<BLK>/outputs/<BLK>_netlist.v
-#   - Top Cell        : Auto Assign (hoac nhap dung ten <BLK>)
-#   - LEF Files (BAT BUOC DUNG THU TU, .tlef dau tien):
+#######################################################################
+# PHAN 1: LAYOUT TUNG KHOI CON THANH HARD MACRO BANG GUI
+# (Ap dung lan luot cho 5 khoi: ctrl, in_buf, met_upd, sur_mem, trb)
+# (Meo demo bao ve nhanh nhat: chon khoi 'ctrl' chi 23 cell, chay ~2 phut!)
+#######################################################################
+
+# Mo Innovus GUI tai thu muc cua khoi can lam:
+#   cd physical_design/blocks/<BLK>        ;# <BLK> = ctrl / in_buf / met_upd / sur_mem / trb
+#   innovus
+
+# ---------------------------------------------------------------------
+# BUOC 1.1: IMPORT DESIGN (GUI)
+# ---------------------------------------------------------------------
+# Menu: File -> Import Design...
+#   - Netlist -> Verilog Files : ../../../synthesis/blocks/<BLK>/outputs/<BLK>_netlist.v
+#   - Top Cell                 : chon "Auto Assign" (hoac go dung ten <BLK>)
+#   - Technology / Physical Libraries -> LEF Files (BAT BUOC DUNG THU TU):
 #       1) ../../../lef/sky130_scl_9T.tlef
 #       2) ../../../lef/sky130_scl_9T.lef
 #       3) ../../../lef/sky130_scl_9T_phyCells.lef
-#   - Power/Ground Nets: Power = VDD, Ground = VSS
-#   - MMMC Analysis Configuration: scripts/mmmc.view
+#   - Power -> Power Nets      : VDD
+#   - Power -> Ground Nets     : VSS
+#   - Timing -> MMMC View Definition File: scripts/mmmc.view
+#   -> Bam OK (doi load xong, kiem tra terminal khong co ERROR).
 
-# 1.2.2. GUI: Floorplan -> Specify Floorplan
-#   - Core Utilization : 0.85 (ctrl, in_buf) | 0.80 - 0.82 (met_upd, sur_mem, trb)
-#   - Aspect Ratio     : 1.2 (in_buf) | 1.0 (ctrl, met_upd, sur_mem, trb)
-#   - Core to IO Boundary (Top/Bottom/Left/Right): 3.0 um (gon dien tich macro)
+# ---------------------------------------------------------------------
+# BUOC 1.2: FLOORPLAN (GUI)
+# ---------------------------------------------------------------------
+# Menu: Floorplan -> Specify Floorplan...
+#   - Tab Basic:
+#       + Core Size by: Aspect Ratio = 1.0
+#       + Core Utilization (Density):
+#           * De demo nhanh, de 0 DRC : 0.70 - 0.75
+#           * De toi uu dien tich nhu bao cao v2.0: 0.80 - 0.85
+#             (hoac chon "Die/Core Size" nhap Core W x H chuan CoreSite:
+#              ctrl: 20.70 x 20.70 | in_buf: 28.52 x 28.98 | met_upd: 44.16 x 41.40
+#              sur_mem: 35.88 x 37.26 | trb: 28.98 x 33.12)
+#       + Core Margins by: Core to IO Boundary
+#           * Top / Bottom / Left / Right: 3.0 um (hoac 1.84 um cho ban toi uu chat)
+#   -> Bam OK. Bam phim 'f' tren ban phim de Fit man hinh.
 
-# 1.2.3. Dat Pin bang lenh Tcl (TRANG BI SAN LUAT SKY130 DE 0 LOI MinWid/MetSpc):
-#   Luat Sky130 (.tlef): met2 (MINWIDTH=0.14, PITCH=0.46) | met3 (MINWIDTH=0.30, PITCH=0.69, AREA=0.24)
-#   (Neu canh met3 nao nhieu pin cham vong nguon Top/Bottom thi ha -spacing 1.38 -> 1.0)
+# ---------------------------------------------------------------------
+# BUOC 1.3: DAT CHAN PIN I/O (GUI hoac copy lenh nhanh)
+# ---------------------------------------------------------------------
+# Cach 1 (Thuan GUI):
+#   Menu: Edit -> Pin Editor...
+#     - Chon nhom Pin -> chon Canh (Left/Right/Top/Bottom)
+#     - Chon Layer:
+#         + Canh Left / Right : met3 (Width = 0.32 um, Depth = 0.80 um)
+#         + Canh Top / Bottom : met2 (Width = 0.16 um, Depth = 0.50 um)
+#     - Chon Spread: Center (hoac Range cach goc >= 2.8 um), tich Fixed -> Apply -> OK.
+#   (Luu y: Neu demo nhanh 1 khoi doc lap, co the bo qua dat pin thu cong de
+#    Innovus tu dat pin hop le khi Placement/Routing.)
 #
+# Cach 2 (Lenh dat pin chuan v2.0 de ghep duoc len Top - copy vao thanh lenh Innovus):
 #   [ctrl]:
 #     edit_pin -pin {clk rstn viterbi_enable output_done} -side LEFT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
 #     edit_pin -pin {in_buf_load_flag met_upd_init_flag met_upd_en} -side TOP -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
-#     edit_pin -pin {sur_mem_we in_buf_sur_mem_fwd_cnt* sur_mem_trb_tb_cnt* trb_sel_flag trb_tb_en trb_out_flag} -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {trb_out_flag} -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
 #   [in_buf]:
-#     edit_pin -pin {input_data* clk rstn}         -side LEFT   -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.00 -fix_overlap 1 -fixed_pin
-#     edit_pin -pin {met_upd_rx*}                  -side RIGHT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {input_data* clk} -side LEFT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.00 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {met_upd_rx*} -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
 #     edit_pin -pin {ctrl_load_flag ctrl_shift_en} -side BOTTOM -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
 #   [met_upd]:
-#     edit_pin -pin {clk rstn ctrl_init_flag ctrl_en in_buf_rx*} -side LEFT   -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
-#     edit_pin -pin {sur_mem_dec*}                               -side BOTTOM -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
-#     edit_pin -pin {trb_pm*}                                    -side RIGHT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {clk ctrl_init_flag ctrl_en init_rx* in_buf_rx*} -side LEFT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {sur_mem_dec* trb_pm*} -side BOTTOM -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
 #   [sur_mem]:
-#     edit_pin -pin {clk rstn ctrl_we ctrl_fwd_cnt* ctrl_tb_cnt*} -side LEFT   -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
-#     edit_pin -pin {met_upd_dec*}                                -side TOP    -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
-#     edit_pin -pin {trb_word*}                                   -side BOTTOM -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {clk ctrl_en} -side LEFT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {met_upd_dec*} -side TOP -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {trb_hist*} -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
 #   [trb]:
-#     edit_pin -pin {clk rstn ctrl_sel_flag ctrl_tb_en ctrl_out_flag ctrl_tb_cnt*} -side LEFT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
-#     edit_pin -pin {sur_mem_word* met_upd_pm*}                                    -side TOP   -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
-#     edit_pin -pin {output_data*}                                                 -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {sur_mem_hist*} -side LEFT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {clk rstn ctrl_out_flag met_upd_pm*} -side TOP -layer met2 -pin_width 0.16 -pin_depth 0.50 -spread_type CENTER -spacing 0.92 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {output_data*} -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
 
-# 1.2.4. Power Planning cho Macro con:
-#   - GUI: Power -> Power Planning -> Add Ring
-#       + Net: VDD VSS
-#       + Top/Bottom Layer: met3 (H) | Left/Right Layer: met4 (V)
-#       + Width: 0.6 um, Spacing: 0.4 um
-#       + Bo tich "Center in channel" -> go tay Offset: 0.5 um cho ca 4 canh -> OK
-#   - GUI: Power -> Power Planning -> Add Stripe
-#       + Net: VDD VSS | Layer: met4 (Vertical) | Width: 0.6 um | Spacing: 0.4 um
-#       + Number of sets: 1 (ctrl, in_buf) | 2 (met_upd, sur_mem, trb)
+# ---------------------------------------------------------------------
+# BUOC 1.4: POWER PLANNING (GUI)
+# ---------------------------------------------------------------------
+# (a) Connect Global Nets (BAT BUOC LAM TRUOC KHI SPECIAL ROUTE!):
+#   Menu: Power -> Connect Global Nets...
+#     - Dong 1: Chon "Pin", Pin Name = VDD, Instance = *, To Global Net = VDD -> Bam "Add to List"
+#     - Dong 2: Chon "Tie High", Apply All, To Global Net = VDD              -> Bam "Add to List"
+#     - Dong 3: Chon "Pin", Pin Name = VSS, Instance = *, To Global Net = VSS -> Bam "Add to List"
+#     - Dong 4: Chon "Tie Low",  Apply All, To Global Net = VSS              -> Bam "Add to List"
+#     -> Bam "Apply" -> "Check" -> "Close".
+#
+# (b) Add Power Ring:
+#   Menu: Power -> Power Planning -> Add Ring...
+#     - Net(s)                : VDD VSS
+#     - Ring Configuration:
+#         + Top    : met3 (H) | Width = 0.6 (hoac 0.52) | Spacing = 0.4 (hoac 0.30) | Offset = 0.5 (hoac 0.20)
+#         + Bottom : met3 (H) | Width = 0.6 (hoac 0.52) | Spacing = 0.4 (hoac 0.30) | Offset = 0.5 (hoac 0.20)
+#         + Left   : met4 (V) | Width = 0.6 (hoac 0.52) | Spacing = 0.4 (hoac 0.30) | Offset = 0.5 (hoac 0.20)
+#         + Right  : met4 (V) | Width = 0.6 (hoac 0.52) | Spacing = 0.4 (hoac 0.30) | Offset = 0.5 (hoac 0.20)
+#         + (Bo tich "Center in channel" neu muon nhap Offset bang tay)
+#     -> Bam OK.
+#
+# (c) Add Power Stripe:
+#   Menu: Power -> Power Planning -> Add Stripe...
+#     - Net(s)    : VDD VSS
+#     - Layer     : met4 | Direction: Vertical
+#     - Width     : 1.2 (du rong >= 1.18 um de don via4 tu met5 muc Top)
+#     - Spacing   : 0.6
+#     - Set Pattern -> Number of sets: 1
+#     -> Bam OK.
+#
+# (d) Special Route (Noi Follow-Pin met1 cua standard cell len Ring/Stripe):
+#   Menu: Route -> Special Route...
+#     - Tab Basic:
+#         + Net(s): VDD VSS
+#         + SRoute: CHI tich [x] Follow pins (bo tich Block pins, Pad pins, Pad rings)
+#     - Tab Via Generation:
+#         + Make Via Connections To: tich [x] Stripe va [x] Ring
+#     -> Bam OK. (Kiem tra tren man hinh da co duong met1 ngang noi qua cac hang cell).
 
-connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
-connect_global_net VDD -type tie_hi -all
-connect_global_net VSS -type pg_pin -pin_base_name VSS -inst_base_name *
-connect_global_net VSS -type tie_lo -all
+# ---------------------------------------------------------------------
+# BUOC 1.5: GIOI HAN TANG DI DAY CHO MACRO CON (DE CHUA met4-met5 CHO TOP)
+# ---------------------------------------------------------------------
+# Go 1 dong vao thanh lenh cua so Innovus (hoac vao Route -> NanoRoute -> Route -> Top Routing Layer = met3):
+#   set_db design_top_routing_layer met3
+# (Neu block co ICGX1, mo khoa de CTS/Opt khong bao loi:
+#   set_db [get_db base_cells *ICGX*] .dont_use false
+#   set_db [get_db base_cells *ICGX*] .dont_touch false)
 
-#   - GUI: Route -> Special Route
-#       + Nets: VDD VSS
-#       + Chi tich "Follow Pins"
-#       + Via Generation -> "Stripe" (hoac "Ring" neu khoi qua nho khong co stripe) -> OK
+# ---------------------------------------------------------------------
+# BUOC 1.6: PLACEMENT (GUI)
+# ---------------------------------------------------------------------
+# Menu: Place -> Place Standard Cell...
+#   - Tich [x] Run Full Placement
+#   - Tich [x] Include Pre-Place Optimization (tuy phien ban GUI)
+#   -> Bam OK. (Chuyen sang Physical View de thay cac standard cell da xep vao hang).
+#   (Hoac chay toi uu pre-CTS bang lenh: place_opt_design)
 
-write_db outputs/floorplanning
+# ---------------------------------------------------------------------
+# BUOC 1.7: CTS - CLOCK TREE SYNTHESIS
+# ---------------------------------------------------------------------
+# Luu y: Tren Innovus 23.x Common UI, chon cell CTS va chay nhanh qua thanh lenh Innovus:
+#   set_db cts_buffer_cells   {CLKBUFX4 CLKBUFX8}
+#   set_db cts_inverter_cells {CLKINVX4 CLKINVX8}
+#   create_clock_tree_spec
+#   ccopt_design              ;# (hoac clock_opt_design)
+# Xem cay clock tren GUI:
+#   Menu: Clock -> CCOpt Clock Tree Debugger... -> OK (hien thi do thi cay clock & skew).
 
-# 1.2.5. GIOI HAN TANG DI DAY TOI DA DEN met3 (DE CHUA met4-met5 CHO TOP):
-set_db design_top_routing_layer met3
+# ---------------------------------------------------------------------
+# BUOC 1.8: ROUTING - NANOROUTE (GUI)
+# ---------------------------------------------------------------------
+# Menu: Route -> NanoRoute -> Route...
+#   - Global & Detail Route: chon ca Global Route va Detail Route
+#   - Routing Options:
+#       + [x] Timing Driven   <-- BAT BUOC TICH!
+#       + [x] SI Driven       <-- BAT BUOC TICH!
+#       + (Tab Advance / Layer Control: Top Routing Layer = met3)
+#   -> Bam OK.
 
-# 1.2.6. Placement & CTS:
-place_opt_design
-write_db outputs/placeOpt
+# ---------------------------------------------------------------------
+# BUOC 1.9: ADD FILLER, EXTRACT RC, STA & VERIFICATION (GUI)
+# ---------------------------------------------------------------------
+# (a) Add Filler Cells (lap khe trong, noi lien tuc N-Well/VDD/VSS):
+#   Menu: Place -> Physical Cell -> Add Filler...
+#     - Cell Name(s): Bam Select -> chon: FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1
+#     - Prefix      : FILLER
+#     -> Bam OK.
+#
+# (b) Extract RC (trich xuat R, C ky sinh tu day thuc te):
+#   Menu: Timing -> Extract RC...
+#     - Chay mac dinh (Post-Route) -> Bam OK.
+#
+# (c) Post-Route Timing (STA - Setup & Hold, bat OCV):
+#   (Bat OCV bang lenh: set_db timing_analysis_type ocv)
+#   Menu: Timing -> Report Timing...
+#     - Design Stage  : Post-Route
+#     - Analysis Type : Setup (View wc) -> Bam OK -> xem Slack >= 0 (MET)
+#     - Lam lai voi Analysis Type: Hold (View bc) -> Bam OK -> xem Slack >= 0 (MET)
+#
+# (d) Verify DRC & Connectivity:
+#   Menu: Verify -> Verify DRC...          -> Bam OK -> Terminal bao "No DRC violations were found"
+#   Menu: Verify -> Verify Connectivity... -> Bam OK -> Terminal bao "Found no problems or warnings"
+#   (Neu sau Add Filler bi vai loi DRC nho: mo lai Route -> NanoRoute -> Route -> OK de tool sua tu dong,
+#    sau do Verify DRC & Extract RC lai.)
+#
+# (e) Xem bao cao PPA (GUI hoac thanh lenh):
+#   Menu: Power -> Power Analysis -> Report Power... (View: wc) -> xem Total Power
+#   Hoac go nhanh 4 lenh luu file bao cao:
+#     report_power  > reports/report_power.rpt
+#     report_area   > reports/report_area.rpt
+#     report_gates  > reports/report_gates.rpt
+#     report_timing > reports/report_timing.rpt
 
-set_db cts_buffer_cells   {CLKBUFX4 CLKBUFX8}
-set_db cts_inverter_cells {CLKINVX4 CLKINVX8}
-create_clock_tree_spec
-clock_opt_design
-write_db outputs/postCTSOpt
-
-# 1.2.7. Routing & RC Extraction:
-#   - GUI: Route -> NanoRoute -> Route
-#       + Tich "Timing Driven" va "SI Driven" -> OK
-#   - GUI: Timing -> Extract RC -> OK
-#   (Hoac chay lenh Tcl: route_design; extract_rc)
-
-# 1.2.8. Post-Route Timing, Filler & Verification:
-set_db timing_analysis_type ocv
-time_design -post_route
-time_design -post_route -hold
-check_drc
-check_connectivity
-
-#   - GUI: Place -> Physical Cell -> Add Filler
-#       + Cell list: FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1
-check_drc
-check_connectivity
-# (Neu con loi DRC sau Add Filler:
-#   set_db route_detail_end_iteration 19
-#   route_design
-#   check_drc
-#   check_connectivity
-#   extract_rc
-#   time_design -post_route
-#   time_design -post_route -hold
-
-# 1.2.9. Xuat bao cao & DB cua khoi con:
-report_power  > reports/report_power.rpt
-report_area   > reports/report_area.rpt
-report_gates  > reports/report_gates.rpt
-report_timing > reports/report_timing.rpt
-write_db outputs/postRouteOpt
-
-gui_fit
-gui_dump_picture reports/layout_<BLK>.png -format png
-
-# 1.2.10. XUAT 4 FILE HARD MACRO VAO ../../macros/ (THAY <BLK> BANG TEN KHOI):
-#   (a) Abstract LEF (gom kich thuoc, pin tin hieu, pin nguon VDD/VSS met3-met4,
-#       chi chan OBS den met4 de chua trong met5 cho Power Stripe & routing muc Top):
-write_lef_abstract ../../macros/lef/<BLK>.lef -stripe_pins -pg_pin_layers {met3 met4} -top_layer met4
-
-#   (b) Timing Model (.lib) cho 2 corner wc (ss) va bc (ff):
-#       (Kich hoat ca wc va bc cho ca setup & hold de tranh loi TAMODEL-314)
-set_analysis_view -setup {wc bc} -hold {wc bc}
-write_timing_model -view wc ../../macros/lib/<BLK>_ss.lib
-write_timing_model -view bc ../../macros/lib/<BLK>_ff.lib
-
-#   (c) GDS vat ly chi tiet cua khoi con:
-#       GUI: File -> Save -> GDS/OASIS -> ../../macros/gds/<BLK>.gds -> OK
-#       (Hoac lenh: write_stream ../../macros/gds/<BLK>.gds)
-
-exit
-
-# Don file rac tam cua Innovus & file phu model.asrt* sau khi thoat:
-rm -rf collectGenusLibrary.log *.rpt *.rpt.old innovus.cmd* innovus.log* rc_model.bin streamOut.map timingReports
-rm -f ../../macros/lib/model.asrt*
-
-# >>> Kiem tra sau khi xong ca 5 khoi:
-#   1) physical_design/macros/lef/ phai co du 5 file : ctrl.lef, in_buf.lef, met_upd.lef, sur_mem.lef, trb.lef
-#      (kiem tra khong bi chan met5: grep "LAYER met5" physical_design/macros/lef/*.lef -> phai trong!)
-#   2) physical_design/macros/lib/ phai co du 10 file: *_ss.lib va *_ff.lib cho ca 5 khoi
-#      (kiem tra dung corner: grep nom_voltage physical_design/macros/lib/*_ff.lib -> tat ca phai la 1.9800!)
-#   3) physical_design/macros/gds/ phai co du 5 file : ctrl.gds, in_buf.gds, met_upd.gds, sur_mem.gds, trb.gds
+# ---------------------------------------------------------------------
+# BUOC 1.10: XUAT 4 FILE HARD MACRO (LEF, LIB_SS, LIB_FF, GDS)
+# ---------------------------------------------------------------------
+# (a) Xuat GDS bang GUI:
+#   Menu: File -> Save -> GDS/OASIS...
+#     - Output File: ../../macros/gds/<BLK>.gds -> Bam OK.
+#
+# (b) Xuat Abstract LEF & Timing Model (.lib) cho 2 corner wc/bc (chay tren thanh lenh):
+#   write_lef_abstract ../../macros/lef/<BLK>.lef -stripe_pins -pg_pin_layers {met3 met4} -top_layer met4
+#   set_analysis_view -setup {wc bc} -hold {wc bc}
+#   write_timing_model -view wc ../../macros/lib/<BLK>_ss.lib
+#   write_timing_model -view bc ../../macros/lib/<BLK>_ff.lib
+#
+# Luu DB neu can mo lai xem:
+#   Menu: File -> Save Design... -> outputs/postRouteOpt
 
 
 #######################################################################
-# PHA 2: GHEP 5 HARD MACRO O MUC TOP (viterbi_top)
+# PHAN 2: LAYOUT GHEP 5 HARD MACRO MUC TOP (viterbi_top) BANG GUI
+# Yeu cau: Da co san 5 bo macro trong physical_design/macros/{lef,lib,gds}/
+#          va netlist Top: physical_design/viterbi_netlis.v, viterbi_sdc.sdc
 #######################################################################
 
-# --- 2.1. TAO NETLIST MUC TOP GIU NGUYEN 5 MACRO BANG GENUS ---
-cd ../../../synthesis
-genus -f synthesis.tcl
-# Script se xuat synthesis/outputs/ + synthesis/reports/ VA tu dong copy
-# viterbi_netlis.v va viterbi_sdc.sdc sang ../physical_design/!
-# Kiem tra synthesis/reports/timing_report.txt de xem timing tong the giua 5 macro!
-# (Luu y: neu vi ly do nao do Genus bao loi doc .lib macro, van co the dung thang
-#  rtl/viterbi_top.v lam netlist trong Innovus vi viterbi_top khong co glue logic.)
+# Mo Innovus GUI tai thu muc physical_design/:
+#   cd physical_design
+#   innovus
 
-
-# --- 2.2. LAYOUT GHEP 5 MACRO TAI physical_design/ BANG INNOVUS ---
-cd ../physical_design
-innovus
-
-# 2.2.1. GUI: File -> Import Design
+# ---------------------------------------------------------------------
+# BUOC 2.1: IMPORT DESIGN MUC TOP (GUI)
+# ---------------------------------------------------------------------
+# Menu: File -> Import Design...
 #   - Verilog Netlist : viterbi_netlis.v
 #   - Top Cell        : viterbi_top
-#   - LEF Files (BAT BUOC DUNG THU TU: .tlef dau tien, sau do Sky130, roi 5 macro):
+#   - LEF Files (BAT BUOC DUNG THU TU: .tlef dau tien -> Sky130 -> 5 macro):
 #       1) ../lef/sky130_scl_9T.tlef
 #       2) ../lef/sky130_scl_9T.lef
 #       3) ../lef/sky130_scl_9T_phyCells.lef
@@ -224,123 +329,147 @@ innovus
 #       6) macros/lef/met_upd.lef
 #       7) macros/lef/sur_mem.lef
 #       8) macros/lef/trb.lef
-#   - Power/Ground Nets: Power = VDD, Ground = VSS
-#   - MMMC Analysis Configuration: scripts/viterbi_top_mmmc.view
+#   - Power Nets      : VDD
+#   - Ground Nets     : VSS
+#   - MMMC View File  : scripts/viterbi_top_mmmc.view
+#   -> Bam OK.
 
-# 2.2.2. GUI: Floorplan -> Specify Floorplan
-#   - Chon kich thuoc Core du lon de chua 5 macro + kenh di day 8-12 um giua cac macro
-#     (hoac dung Core Utilization ~0.55 - 0.65 roi keo chinh kich thuoc Core cho gon)
-#   - Core to IO Boundary (Top/Bottom/Left/Right): 10 - 15 um de dat Power Ring muc Top
-
-# 2.2.3. Macro Placement (Chuyen sang che do Floorplan View tren GUI de keo/xoay 5 macro):
-#   Bo tri de xuat theo dung luong du lieu (giam toi da chieu dai day critical path):
+# ---------------------------------------------------------------------
+# BUOC 2.2: FLOORPLAN & XEP VI TRI 5 HARD MACRO (GUI)
+# ---------------------------------------------------------------------
+# (a) Tao Floorplan:
+#   Menu: Floorplan -> Specify Floorplan...
+#     - Aspect Ratio     : 1.0 (hoac 1.2)
+#     - Core Utilization : 0.55 - 0.60 (du rong cho 5 macro + kenh di day 8-12 um)
+#     - Core to IO Boundary (Top/Bottom/Left/Right): 12.42 um (hoac 12 - 15 um de dat Ring met5!)
+#     -> Bam OK.
+#
+# (b) Xep 5 Hard Macro bang chuot:
+#   - Chuyen sang che do "Floorplan View" (nut icon goc tren phai cua so).
+#   - Dung cong cu Move (phim 'm') keo 5 macro thanh 2 cot gon theo luong du lieu
+#     (khong de chong len nhau, chura kenh giua ~10-12 um va kenh ngang ~8 um):
 #
 #       +----------------------------------------------------+
 #       |                    viterbi_top                     |
 #       |  +------------+              +------------------+  |
 #       |  |  u_in_buf  |---(rx)------>|    u_met_upd     |  |
+#       |  +------------+              |                  |  |
 #       |  +------------+              +--------+---------+  |
-#       |         ^                             | (dec)      |
-#       |         |                             v            |
-#       |  +------+-----+              +------------------+  |
-#       |  |   u_ctrl   |------------->|    u_sur_mem     |  |
-#       |  +------------+              +--------+---------+  |
-#       |                                       | (word)     |
-#       |                                       v            |
-#       |                              +------------------+  |
-#       |                              |      u_trb       |  |
-#       |                              +------------------+  |
+#       |  |   u_ctrl   |                       | (dec, pm)  |
+#       |  +------------+                       v            |
+#       |  +------------+              +------------------+  |
+#       |  | u_sur_mem  |--(hist 24b)->|      u_trb       |  |
+#       |  +------------+              +------------------+  |
 #       +----------------------------------------------------+
 #
-#   Sau khi xep xong vi tri dep -> chon 5 macro, set status thanh FIXED de tool khong dich chuyen:
-set_db [get_db insts -if {.base_cell.class == block}] .place_status fixed
+# (c) Khoa cung 5 Macro (FIXED) va them Halo chong tac nghen:
+#   - Quet chuot chon ca 5 macro -> Chuot phai -> Attribute -> Place Status -> chon "Fixed" -> Apply.
+#   - Menu: Floorplan -> Edit Floorplan -> Add Halo to Blocks...
+#       + Chon "All Blocks", nhap Left=2.5, Bottom=2.5, Right=2.5, Top=2.5 (hoac 5.0) -> OK.
+#
+# (d) Dat chan I/O muc Top (GUI: Edit -> Pin Editor, hoac copy 2 lenh sau):
+#   - Input (clk, rstn, viterbi_enable, input_data*) -> canh LEFT,  layer met3 (W=0.32, D=0.80)
+#   - Output (output_data*, output_done)             -> canh RIGHT, layer met3 (W=0.32, D=0.80)
+#   (Lenh nhanh:
+#     edit_pin -pin {clk rstn viterbi_enable input_data*} -side LEFT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 2.76 -fix_overlap 1 -fixed_pin
+#     edit_pin -pin {output_data* output_done}            -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 2.76 -fix_overlap 1 -fixed_pin)
 
-#   Them Halo (khoang dem chong tac nghen day) quanh 5 macro (5 um moi canh):
-create_place_halo -all_blocks -halo_deltas {5 5 5 5}
+# ---------------------------------------------------------------------
+# BUOC 2.3: POWER PLANNING MUC TOP (GUI) - LUU Y LUAT met5 >= 1.6 um!
+# ---------------------------------------------------------------------
+# (a) Connect Global Nets (BAT BUOC!):
+#   Menu: Power -> Connect Global Nets...
+#     - Pin VDD (*) -> VDD | Tie High (All) -> VDD
+#     - Pin VSS (*) -> VSS | Tie Low  (All) -> VSS
+#     -> Add to List -> Apply -> Close.
+#
+# (b) Add Power Ring muc Top:
+#   Menu: Power -> Power Planning -> Add Ring...
+#     - Net(s): VDD VSS
+#     - Top / Bottom Layer : met5 (H) | Width = 1.8 | Spacing = 1.8 | Offset = 2.0
+#     - Left / Right Layer : met4 (V) | Width = 1.8 | Spacing = 1.8 | Offset = 2.0
+#     -> Bam OK.
+#
+# (c) Add Power Stripe muc Top:
+#   Menu: Power -> Power Planning -> Add Stripe...
+#     - Lan 1 (cap nguon cho 5 macro qua via4):
+#         + Net(s): VDD VSS | Layer: met5 | Direction: Horizontal
+#         + Width = 1.8 | Spacing = 1.8 | Number of sets = 3 (chay ngang qua 5 macro)
+#         -> Bam Apply.
+#     - Lan 2 (cap nguon cho std cell/buffer o ranh giua):
+#         + Net(s): VDD VSS | Layer: met4 | Direction: Vertical
+#         + Width = 1.2 | Spacing = 0.8 | Number of sets = 1 (dat vao giua kenh trung tam)
+#         -> Bam OK.
+#   (Zoom vao 5 macro kiem tra da thay cac o vuong via4 noi tu met5 xuong met4 cua macro chua;
+#    neu thieu via4 co the go: update_power_vias -add_vias 1 -top_layer met5 -bottom_layer met4 -nets {VDD VSS})
+#
+# (d) Special Route muc Top:
+#   Menu: Route -> Special Route...
+#     - Net(s): VDD VSS
+#     - SRoute: Tich [x] Block pins va [x] Follow pins
+#     - Tab Advanced -> Follow Pin: bo tich "Allow Jogging" va "Allow Layer Change"
+#       (de met1 khong dam met3/met4 vao vung OBS cua 5 macro!)
+#     - Tab Via Generation -> chon Stripe va Ring -> Bam OK.
 
-#   Dat chan I/O cua viterbi_top dung luat met3 Sky130 (width=0.32, depth=0.80):
-edit_pin -pin {clk rstn viterbi_enable input_data*} -side LEFT  -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
-edit_pin -pin {output_data* output_done}            -side RIGHT -layer met3 -pin_width 0.32 -pin_depth 0.80 -spread_type CENTER -spacing 1.38 -fix_overlap 1 -fixed_pin
+# ---------------------------------------------------------------------
+# BUOC 2.4: PLACEMENT, CTS & NANOROUTE MUC TOP (GUI)
+# ---------------------------------------------------------------------
+# (a) Dam bao Top dung full 5 lop kim loai (met1..met5):
+#     (Mac dinh da la met5, hoac go: set_db design_top_routing_layer met5)
+#
+# (b) Placement:
+#   Menu: Place -> Place Standard Cell... -> OK (dat 3 buffer o kenh giua, 5 macro giu nguyen).
+#
+# (c) CTS:
+#   Go tren thanh lenh Innovus:
+#     set_db cts_buffer_cells   {CLKBUFX4 CLKBUFX8}
+#     set_db cts_inverter_cells {CLKINVX4 CLKINVX8}
+#     create_clock_tree_spec
+#     ccopt_design
+#
+# (d) NanoRoute:
+#   Menu: Route -> NanoRoute -> Route...
+#     - Tich CA HAI: [x] Timing Driven  va  [x] SI Driven -> Bam OK.
 
-# 2.2.4. Power Planning muc Top (LUU Y LUAT met5 SKY130: MINWIDTH >= 1.6, SPACING >= 1.6!):
-#   - GUI: Power -> Power Planning -> Add Ring
-#       + Net: VDD VSS
-#       + Top/Bottom Layer: met5 (H) | Left/Right Layer: met4 (V)
-#       + Width: 1.8 um, Spacing: 1.8 um, Offset: 2.0 um (bo tich Center in channel -> go tay 2.0)
-#   - GUI: Power -> Power Planning -> Add Stripe
-#       + Net: VDD VSS
-#       + Layer: met5 (Horizontal) | Width: 1.8 um | Spacing: 1.8 um
-#       + Chay ngang qua ca 5 macro (se tu tha via4 xuong vong/stripe met4 cua 5 macro!)
-
-connect_global_net VDD -type pg_pin -pin_base_name VDD -inst_base_name *
-connect_global_net VDD -type tie_hi -all
-connect_global_net VSS -type pg_pin -pin_base_name VSS -inst_base_name *
-connect_global_net VSS -type tie_lo -all
-
-#   - GUI: Route -> Special Route (QUAN TRONG!)
-#       + Nets: VDD VSS
-#       + Tich CHON CA HAI: "Block Pins" (noi nguon vao 5 macro) VA "Follow Pins" (cho std cell o Top)
-#       + Via Generation -> chon "Stripe" -> OK
-#   (Kiem tra truc quan tren GUI xem da co via4 noi tu stripe met5 xuong vong nguon met4 cua ca 5 macro chua!)
-
-write_db outputs/floorplanning
-
-# 2.2.5. Placement (cho cac buffer/std cell muc Top neu co) & CTS:
-set_db design_top_routing_layer met5
-place_opt_design
-write_db outputs/placeOpt
-
-set_db cts_buffer_cells   {CLKBUFX4 CLKBUFX8}
-set_db cts_inverter_cells {CLKINVX4 CLKINVX8}
-create_clock_tree_spec
-clock_opt_design
-write_db outputs/postCTSOpt
-
-# 2.2.6. Routing & RC Extraction muc Top:
-#   - GUI: Route -> NanoRoute -> Route (tich Timing Driven + SI Driven -> OK)
-#   - GUI: Timing -> Extract RC (viterbi_top) -> OK
-
-# 2.2.7. Post-Route Timing, Filler & Verification:
-set_db timing_analysis_type ocv
-time_design -post_route
-time_design -post_route -hold
-check_drc
-check_connectivity
-
-#   - GUI: Place -> Physical Cell -> Add Filler
-#       + Cell list: FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1
-check_drc
-check_connectivity
-
-# (Neu con loi DRC sau Add Filler:
-#   set_db route_detail_end_iteration 19
-#   route_design
-#   check_drc
-#   check_connectivity
-#   extract_rc
-#   time_design -post_route
-#   time_design -post_route -hold)
-
-# 2.2.8. Bao cao PPA muc Top & DB:
-report_power  > reports/report_power.rpt
-report_area   > reports/report_area.rpt
-report_gates  > reports/report_gates.rpt
-report_timing > reports/report_timing.rpt
-write_db outputs/postRouteOpt
-gui_fit
-gui_dump_picture reports/layout_top.png -format png
-
-# 2.2.9. XUAT GDS TONG CO MERGE 5 GDS MACRO CON (DUNG TEN viterbi.gds THEO CAU TRUC CHUAN):
-#   Cach 1 (Tcl - nhanh & chinh xac):
-write_stream viterbi.gds -merge { \
-    macros/gds/ctrl.gds \
-    macros/gds/in_buf.gds \
-    macros/gds/met_upd.gds \
-    macros/gds/sur_mem.gds \
-    macros/gds/trb.gds \
-}
-#   Cach 2 (GUI): File -> Save -> GDS/OASIS
-#       + Output File: viterbi.gds
-#       + Muc "Merge Files": them ca 5 file trong macros/gds/ -> OK
-
-exit
+# ---------------------------------------------------------------------
+# BUOC 2.5: ADD FILLER, EXTRACT RC, STA, VERIFY & MERGE GDS (GUI)
+# ---------------------------------------------------------------------
+# (a) Add Filler:
+#   Menu: Place -> Physical Cell -> Add Filler...
+#     - Cell Name(s): FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1 | Prefix: FILLER -> OK.
+#   (Cap nhat lai Global Nets cho Filler neu can: Power -> Connect Global Nets -> Apply).
+#
+# (b) Extract RC:
+#   Menu: Timing -> Extract RC... -> OK.
+#
+# (c) Post-Route STA (Setup & Hold, bat OCV):
+#   (Bat OCV: set_db timing_analysis_type ocv)
+#   Menu: Timing -> Report Timing...
+#     - Post-Route | Setup (wc) -> kiem tra MET (Slack >= 0, ban v2.0 dat +0.075 ns @ 250 MHz)
+#     - Post-Route | Hold  (bc) -> kiem tra khong vi pham Hold.
+#
+# (d) Sign-off Verification:
+#   Menu: Verify -> Verify DRC...          -> phai 0 violations!
+#   Menu: Verify -> Verify Connectivity... -> phai 0 problems / warnings!
+#
+# (e) Xem / Xuat bao cao PPA:
+#   Menu: Power -> Power Analysis -> Report Power... (View wc)
+#   (Luu y: Report Power muc Top chi gom buffer Top + switching day ngoai ~0.283 mW;
+#    tong cong suat toan chip = Top 0.283 mW + tong 5 Macro 0.940 mW = 1.223 mW!)
+#   Hoac xuat file bao cao:
+#     report_power  > reports/report_power.rpt
+#     report_area   > reports/report_area.rpt
+#     report_gates  > reports/report_gates.rpt
+#     report_timing -late  -max_paths 5 > reports/report_timing_setup.rpt
+#     report_timing -early -max_paths 5 > reports/report_timing_hold.rpt
+#
+# (f) Xuat file GDS cuoi cung CO MERGE 5 HARD MACRO (GUI):
+#   Menu: File -> Save -> GDS/OASIS...
+#     - Output File : viterbi.gds
+#     - Muc "Merge Files": bam Add, them du 5 file:
+#         1) macros/gds/ctrl.gds
+#         2) macros/gds/in_buf.gds
+#         3) macros/gds/met_upd.gds
+#         4) macros/gds/sur_mem.gds
+#         5) macros/gds/trb.gds
+#     -> Bam OK. Hoan tat!
